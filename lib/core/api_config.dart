@@ -6,6 +6,6 @@
 class ApiConfig {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://delphine-eisteddfodic-afflictively.ngrok-free.dev',
+    defaultValue: 'http://127.0.0.1:8086',
   );
 }

@@ -1,0 +1,221 @@
+{
+  "notice": "Synthetic UI fixtures only, not real residents, stock or credentials",
+  "inventoryRequest": {
+    "type": "getInventory",
+    "limit": 25
+  },
+  "inventoryResponse": {
+    "success": true,
+    "source": "firestore",
+    "collection": "supply_items",
+    "data": [
+      {
+        "itemId": "synthetic-water",
+        "id": "synthetic-water",
+        "name": "合成飲水",
+        "unit": "瓶",
+        "category": "食品飲水",
+        "inventoryQty": 5,
+        "stockQty": 5,
+        "reservedQty": 0,
+        "availableQty": 5,
+        "totalRequestedQty": 2,
+        "totalPledgedQty": 10,
+        "neededQty": null,
+        "dataQuality": [],
+        "reservationMode": "none",
+        "stationId": "OFFICE001"
+      }
+    ],
+    "nextPageToken": null,
+    "pagination": "source_page",
+    "scannedCount": 1
+  },
+  "intakeRequest": {
+    "type": "updateStock",
+    "itemId": "synthetic-water",
+    "qty": 3,
+    "clientRequestId": "synthetic-intake-001"
+  },
+  "intakeResponse": {
+    "success": true,
+    "source": "firestore",
+    "message": "操作已確認，請重新查詢最新庫存",
+    "data": {
+      "itemId": "synthetic-water",
+      "unit": "瓶",
+      "stockQty": 5,
+      "inventoryQty": 5,
+      "reservedQty": 0,
+      "availableQty": 5,
+      "stationId": "OFFICE001",
+      "replayed": false,
+      "semantics": "operation_result"
+    }
+  },
+  "issueRequest": {
+    "type": "issueInventory",
+    "itemId": "synthetic-water",
+    "qty": 2,
+    "clientRequestId": "synthetic-issue-001"
+  },
+  "requestCreate": {
+    "type": "addSupplyRequest",
+    "requestId": "synthetic-request",
+    "userId": "synthetic-resident",
+    "itemId": "synthetic-water",
+    "quantity": 2,
+    "clientRequestId": "synthetic-request-create-001"
+  },
+  "requestResponse": {
+    "success": true,
+    "source": "firestore",
+    "collection": "supply_requests",
+    "data": {
+      "requestId": "synthetic-request",
+      "userId": "synthetic-resident",
+      "userName": "合成居民",
+      "itemId": "synthetic-water",
+      "itemName": "合成飲水",
+      "unit": "瓶",
+      "qty": 2,
+      "quantity": 2,
+      "status": "pending",
+      "createdAt": "2026-11-22T00:00:00.000Z",
+      "updatedAt": null,
+      "handling": {
+        "schemaVersion": 2,
+        "mode": "status_only",
+        "status": "pending",
+        "version": 0,
+        "startedAt": null,
+        "startedByAdminUid": null,
+        "completedAt": null,
+        "completedByAdminUid": null
+      }
+    }
+  },
+  "startRequest": {
+    "type": "startSupplyRequestProcessing",
+    "requestId": "synthetic-request",
+    "expectedVersion": 0,
+    "clientRequestId": "synthetic-start-001"
+  },
+  "startResponse": {
+    "success": true,
+    "source": "firestore",
+    "message": "操作已確認，請重新查詢最新庫存",
+    "data": {
+      "requestId": "synthetic-request",
+      "handlingStatus": "processing",
+      "version": 1,
+      "residentStatus": "pending",
+      "replayed": false,
+      "semantics": "operation_result"
+    }
+  },
+  "completeRequest": {
+    "type": "completeSupplyRequestProcessing",
+    "requestId": "synthetic-request",
+    "expectedVersion": 1,
+    "clientRequestId": "synthetic-complete-001"
+  },
+  "completeResponse": {
+    "success": true,
+    "source": "firestore",
+    "message": "操作已確認，請重新查詢最新庫存",
+    "data": {
+      "requestId": "synthetic-request",
+      "handlingStatus": "completed",
+      "version": 2,
+      "residentStatus": "pending",
+      "replayed": false,
+      "semantics": "operation_result"
+    }
+  },
+  "completedHandling": {
+    "schemaVersion": 2,
+    "mode": "status_only",
+    "status": "completed",
+    "version": 2,
+    "startedAt": "2026-11-22T01:00:00.000Z",
+    "startedByAdminUid": "synthetic-admin",
+    "completedAt": "2026-11-22T02:00:00.000Z",
+    "completedByAdminUid": "synthetic-admin"
+  },
+  "pledgeRequest": {
+    "type": "getSupplyPledgeById",
+    "pledgeId": "synthetic-pledge"
+  },
+  "pledgeResponse": {
+    "success": true,
+    "source": "firestore",
+    "collection": "supply_pledges",
+    "data": {
+      "pledgeId": "synthetic-pledge",
+      "userId": "synthetic-resident",
+      "userName": "合成居民",
+      "itemId": "synthetic-water",
+      "itemName": "合成飲水",
+      "unit": "瓶",
+      "qty": 10,
+      "status": "delivered",
+      "pledgedAt": "2026-11-22T00:00:00.000Z",
+      "updatedAt": null,
+      "warehouseReceiptVerified": null
+    }
+  },
+  "blockedReceipt": {
+    "success": false,
+    "source": "firestore",
+    "code": "PLEDGE_RECEIPT_CONTRACT_REQUIRED",
+    "message": "居民捐贈登記不代表實際收貨；收貨確認契約尚未核准，不變更捐贈或庫存"
+  },
+  "movementResponse": {
+    "success": true,
+    "source": "firestore",
+    "collection": "supply_operations",
+    "data": [
+      {
+        "operationId": "synthetic-issue-001",
+        "type": "issueInventory",
+        "actorFirebaseUid": "synthetic-admin",
+        "itemId": "synthetic-water",
+        "qty": -2,
+        "beforeQty": 5,
+        "afterQty": 3,
+        "createdAt": "2026-11-22T01:00:00.000Z"
+      }
+    ],
+    "nextPageToken": null,
+    "pagination": "source_page",
+    "scannedCount": 1
+  },
+  "historyRequest": {
+    "type": "getSupplyRequestActions",
+    "requestId": "synthetic-request",
+    "limit": 25
+  },
+  "historyResponse": {
+    "success": true,
+    "source": "firestore",
+    "collection": "supply_operations",
+    "data": [
+      {
+        "operationId": "synthetic-start-001",
+        "type": "startSupplyRequestProcessing",
+        "actorFirebaseUid": "synthetic-admin",
+        "requestId": "synthetic-request",
+        "itemId": null,
+        "qty": null,
+        "beforeQty": null,
+        "afterQty": null,
+        "createdAt": "2026-11-22T01:00:00.000Z"
+      }
+    ],
+    "nextPageToken": null,
+    "pagination": "source_page",
+    "filterScope": "source_page",
+    "scannedCount": 1
+  }
+}

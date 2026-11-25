@@ -1,13 +1,16 @@
+import '../firebase/firebase_admin_auth.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'notification_store.dart';
 
 class NotificationPolicy {
   final String projectId;
+  final bool firebaseAdmins;
   final Set<int> adminIds;
   final Set<int> broadcastAdminIds;
   NotificationPolicy({
     required this.projectId,
+    this.firebaseAdmins = false,
     required Set<int> adminIds,
     required Set<int> broadcastAdminIds,
   }) : adminIds = Set.unmodifiable(adminIds),
@@ -16,7 +19,19 @@ class NotificationPolicy {
       throw ArgumentError('Broadcast admins must also be notification admins');
     }
   }
-  void authorize(int adminId, {bool broadcast = false}) {
+  void authorize(Object adminId, {bool broadcast = false, bool write = false}) {
+    if (adminId is FirebaseAdminPrincipal) {
+      if (!firebaseAdmins) {
+        throw const NotificationException(
+          403,
+          'NOTIFICATION_FORBIDDEN',
+          '此通知模式未授權',
+        );
+      }
+      adminId.require(write ? 'notifications.send' : 'notifications.read');
+      if (broadcast) adminId.require('notifications.broadcast');
+      return;
+    }
     if (!adminIds.contains(adminId) ||
         (broadcast && !broadcastAdminIds.contains(adminId))) {
       throw const NotificationException(
@@ -39,6 +54,15 @@ class NotificationService {
       throw ArgumentError('Notification project mismatch');
     }
   }
+
+  Object actorId(Object actor) =>
+      actor is FirebaseAdminPrincipal ? actor.uid : actor;
+  bool sameActor(Map<String, Object?> data, Object actor) =>
+      actor is FirebaseAdminPrincipal
+      ? data['authSource'] == 'firebase' &&
+            data['createdByAdminUid'] == actor.uid &&
+            data['createdByAdminId'] == null
+      : data['createdByAdminId'] == actor && data['authSource'] != 'firebase';
 
   String _text(Map<String, dynamic> input, String key, int max) {
     final value = input[key];
@@ -95,7 +119,7 @@ class NotificationService {
   }
 
   Future<Map<String, Object?>> recipients(
-    int adminId,
+    Object adminId,
     Map<String, dynamic> input,
   ) async {
     policy.authorize(adminId);
@@ -104,6 +128,20 @@ class NotificationService {
     final profiles = page.documents
         .map(_profile)
         .whereType<Map<String, Object?>>()
+        .map(
+          (p) => adminId is FirebaseAdminPrincipal
+              ? {
+                  for (final k in [
+                    'uid',
+                    'name',
+                    'area',
+                    if (adminId.permissions.contains('users.contact.read'))
+                      ...'email,phone'.split(','),
+                  ])
+                    k: p[k],
+                }
+              : p,
+        )
         .toList();
     return {
       'recipients': profiles,
@@ -114,10 +152,11 @@ class NotificationService {
   }
 
   Future<Map<String, Object?>> send(
-    int adminId,
-    Map<String, dynamic> input,
-  ) async {
-    policy.authorize(adminId);
+    Object adminId,
+    Map<String, dynamic> input, {
+    Future<void> Function()? recheck,
+  }) async {
+    policy.authorize(adminId, write: true);
     final audience = input['audience'];
     if (!['broadcast', 'users'].contains(audience)) {
       throw const NotificationException(
@@ -126,7 +165,7 @@ class NotificationService {
         'audience 必須為 broadcast 或 users',
       );
     }
-    policy.authorize(adminId, broadcast: audience == 'broadcast');
+    policy.authorize(adminId, broadcast: audience == 'broadcast', write: true);
     final title = _text(input, 'title', 100);
     final body = _text(input, 'body', 4000);
     final category = _text(
@@ -196,7 +235,14 @@ class NotificationService {
         .toString();
     final messageId = sha256
         .convert(
-          utf8.encode(jsonEncode([policy.projectId, adminId, requestId])),
+          utf8.encode(
+            jsonEncode([
+              policy.projectId,
+              if (adminId is FirebaseAdminPrincipal) 'firebase',
+              actorId(adminId),
+              requestId,
+            ]),
+          ),
         )
         .toString();
     final logPath = 'notification_sends/$messageId';
@@ -204,7 +250,7 @@ class NotificationService {
       final previous = await tx.get(logPath);
       if (previous != null) {
         if (previous.data['requestFingerprint'] != fingerprint ||
-            previous.data['createdByAdminId'] != adminId ||
+            !sameActor(previous.data, adminId) ||
             previous.data['status'] != 'published') {
           throw const NotificationException(
             409,
@@ -212,6 +258,7 @@ class NotificationService {
             '此 clientRequestId 已用於不同內容，請勿重用',
           );
         }
+        await recheck?.call();
         return _published(previous.data, replayed: true);
       }
       final now = _now().toUtc();
@@ -243,7 +290,11 @@ class NotificationService {
         'category': category,
         'createdAt': now,
         'expiresAt': expiresAt,
-        'createdByAdminId': adminId,
+        'createdByAdminId': adminId is int ? adminId : null,
+        if (adminId is FirebaseAdminPrincipal) ...{
+          'createdByAdminUid': adminId.uid,
+          'authSource': 'firebase',
+        },
         'clientRequestId': requestId,
         'audience': audience,
         'projectId': policy.projectId,
@@ -256,6 +307,7 @@ class NotificationService {
         'recipientCount': audience == 'broadcast' ? null : uids.length,
         'requestFingerprint': fingerprint,
       };
+      await recheck?.call();
       tx.create(logPath, log);
       if (audience == 'broadcast') {
         tx.create('broadcasts/$messageId', common);
@@ -284,7 +336,7 @@ class NotificationService {
   };
 
   Future<Map<String, Object?>> sent(
-    int adminId,
+    Object adminId,
     Map<String, dynamic> input,
   ) async {
     policy.authorize(adminId);
@@ -298,7 +350,7 @@ class NotificationService {
         );
       }
       final doc = await store.get('notification_sends/$id');
-      if (doc == null || doc.data['createdByAdminId'] != adminId) {
+      if (doc == null || !sameActor(doc.data, adminId)) {
         throw const NotificationException(404, 'NOT_FOUND', '找不到自己的發送紀錄');
       }
       return {
@@ -316,7 +368,7 @@ class NotificationService {
     return {
       'notifications': [
         for (final doc in page.documents)
-          if (doc.data['createdByAdminId'] == adminId) _logForApi(doc.data),
+          if (sameActor(doc.data, adminId)) _logForApi(doc.data),
       ],
       'nextPageToken': page.nextPageToken,
     };
@@ -331,6 +383,8 @@ class NotificationService {
       'createdAt',
       'expiresAt',
       'createdByAdminId',
+      'createdByAdminUid',
+      'authSource',
       'clientRequestId',
       'audience',
       'recipientUids',

@@ -75,7 +75,7 @@ class DashboardFirestoreSos extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Text('Firestore 居民回報（唯讀）',
+                        const Text('Firestore 用戶回報（唯讀）',
                             style: TextStyle(fontWeight: FontWeight.bold)),
                         Text('SOS ${firestoreSosCount(model)}'),
                         const Text('查詢範圍：整個 Firebase Project；非已確認轄區'),
@@ -220,7 +220,7 @@ class _FirestoreSosMap extends StatelessWidget {
                   width: 44,
                   height: 44,
                   child: const Tooltip(
-                      message: '居民回報位置（精度與取得時間未知）',
+                      message: '用戶回報位置（精度與取得時間未知）',
                       child:
                           Icon(Icons.location_on, color: Colors.red, size: 40)))
           ]),

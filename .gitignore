@@ -103,3 +103,7 @@ oauth-token*.json
 
 # Preserve explicitly reviewed templates, including admin.db.example/.env.example
 !*.example
+
+# STEP98: retain local reviewed binaries, exclude from new checkpoints
+/admin_server/cert.zip
+/admin_server/data/admin.db.example

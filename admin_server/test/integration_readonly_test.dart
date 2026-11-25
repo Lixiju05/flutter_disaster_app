@@ -341,7 +341,7 @@ void main() {
         IntegrationDatabase.marker,
       );
       Process? worker;
-      final httpClient = HttpClient();
+      var httpClient = HttpClient();
       Future<int> start() async {
         worker = await Process.start(Platform.resolvedExecutable, [
           'run',
@@ -382,7 +382,13 @@ void main() {
       }
 
       Future<void> stop() async {
+        // Close this test's keep-alive sockets before waiting for a draining
+        // child server. Otherwise idle connections can delay process exit.
+        httpClient.close(force: true);
         worker!.stdin.writeln('STOP');
+          // Windows stdin cancellation in the child can wait for pipe EOF.
+          // Close only this synthetic worker's input before awaiting its exit.
+          await worker!.stdin.close();
         expect(await worker!.exitCode, 0);
       }
 
@@ -403,6 +409,7 @@ void main() {
           true,
         );
         await stop();
+        httpClient = HttpClient();
         port = await start();
         final rejected = await call(port, {
           'type': 'getFirebaseSosReports',
@@ -414,11 +421,16 @@ void main() {
         await stop();
         worker = null;
       } finally {
+        httpClient.close(force: true);
         if (worker != null) {
-          worker!.stdin.writeln('STOP');
+            try {
+              worker!.stdin.writeln('STOP');
+              await worker!.stdin.close();
+            } on StateError {
+              // A failed assertion may enter cleanup after stop closed stdin.
+            }
           await worker!.exitCode;
         }
-        httpClient.close(force: true);
         isolated.deleteSync(recursive: true);
       }
     },

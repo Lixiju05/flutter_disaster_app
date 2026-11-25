@@ -1,0 +1,173 @@
+{
+  "notice": "Synthetic UI fixtures only; not live data or credentials",
+  "login": {
+    "success": true,
+    "token": "<Firebase-ID-Token-placeholder>",
+    "username": "synthetic-admin",
+    "zoneId": null,
+    "authSource": "firebase",
+    "adminUid": "synthetic-admin",
+    "permissions": [
+      "users.read",
+      "health.read",
+      "sos.read",
+      "dashboard.read"
+    ],
+    "tokenType": "firebase_id_token"
+  },
+  "users": {
+    "success": true,
+    "source": "firestore",
+    "data": {
+      "users": [
+        {
+          "uid": "synthetic-user",
+          "name": "合成測試",
+          "area": null,
+          "registeredAt": null
+        }
+      ],
+      "nextPageToken": null
+    }
+  },
+  "health": {
+    "success": true,
+    "source": "firestore",
+    "collection": "health_reports",
+    "data": {
+      "reports": [
+        {
+          "uid": "synthetic-user",
+          "eventId": null,
+          "eventIdIsUuid": null,
+          "reporterIdMatchesUid": true,
+          "name": "合成測試",
+          "status": "未宣告",
+          "description": null,
+          "sos": true,
+          "latitude": null,
+          "longitude": null,
+          "reportTime": "2026-11-22T12:00:00.000Z",
+          "location": {
+            "source": "app_reported",
+            "precision": "unspecified",
+            "freshness": "unknown",
+            "capturedAt": null,
+            "isRealtime": false
+          },
+          "dataQuality": [
+            "event_id_missing_or_not_uuid"
+          ]
+        }
+      ],
+      "nextPageToken": null,
+      "scannedCount": 1,
+      "semantics": "latest_per_uid",
+      "pagination": "source_page",
+      "sosOnly": false
+    }
+  },
+  "dashboard": {
+    "success": true,
+    "source": "firestore",
+    "data": {
+      "events": [
+        {
+          "schemaVersion": 1,
+          "sosEventId": "synthetic-event-1",
+          "reporterUid": "synthetic-user",
+          "name": null,
+          "createdAt": null,
+          "resident": {
+            "state": "active",
+            "healthStatus": "未宣告",
+            "description": null,
+            "reportedAt": "2026-11-22T12:00:00.000Z",
+            "withdrawnAt": null,
+            "location": {
+              "latitude": null,
+              "longitude": null,
+              "capturedAt": null,
+              "accuracyMeters": null,
+              "source": null
+            }
+          },
+          "handling": {
+            "status": "pending",
+            "version": 0,
+            "startedAt": null,
+            "completedAt": null,
+            "updatedAt": null
+          }
+        }
+      ],
+      "nextPageToken": null,
+      "readTime": "2026-11-22T12:01:00.000Z",
+      "markers": [],
+      "counts": {
+        "pending": 1,
+        "processing": 0,
+        "completed": 0
+      },
+      "activeSosCount": 1,
+      "countsScope": "collection",
+      "total": 1,
+      "complete": true,
+      "collection": "sos_events",
+      "mergedHealthOrMesh": false,
+      "unclassifiedCount": 0,
+      "statisticsStatus": "ok",
+      "statisticsError": null,
+      "statisticsFilterScope": "unfiltered_collection",
+      "pageCounts": {
+        "pending": 1,
+        "processing": 0,
+        "completed": 0
+      },
+      "pageActiveSosCount": 1,
+      "pageCount": 1,
+      "markersScope": "page",
+      "pageComplete": true
+    }
+  },
+  "firebaseAction": {
+    "schemaVersion": 1,
+    "sosEventId": "synthetic-event-1",
+    "operationId": "synthetic-operation-1",
+    "action": "startSosEventProcessing",
+    "actorAdminId": null,
+    "actorSource": "firebase",
+    "actorFirebaseUid": "synthetic-admin",
+    "fromStatus": "pending",
+    "toStatus": "processing",
+    "fromVersion": 0,
+    "toVersion": 1,
+    "actedAt": "2026-11-22T12:02:00.000Z"
+  },
+  "userSearchRequest": {
+    "type": "searchFirebaseUsers",
+    "keyword": "合成測試",
+    "searchField": "name",
+    "limit": 25
+  },
+  "userSearchResponse": {
+    "success": true,
+    "source": "firestore",
+    "data": {
+      "users": [
+        {
+          "uid": "synthetic-user",
+          "name": "合成測試",
+          "area": null,
+          "registeredAt": null
+        }
+      ],
+      "nextPageToken": null,
+      "searchScope": "collection",
+      "searchMode": "exact",
+      "searchField": "name",
+      "caseSensitive": true,
+      "readTime": "2026-11-22T12:01:00.000Z"
+    }
+  }
+}

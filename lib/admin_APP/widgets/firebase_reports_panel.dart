@@ -44,7 +44,7 @@ class _ReportSourcePageState extends State<ReportSourcePage> {
                       value: _firestore,
                       items: const [
                         DropdownMenuItem(
-                            value: true, child: Text('Firestore 居民回報（唯讀）')),
+                            value: true, child: Text('Firestore 用戶回報（唯讀）')),
                         DropdownMenuItem(
                             value: false, child: Text('SQLite 原有回報')),
                       ],
@@ -165,7 +165,7 @@ class _FirebaseReportsPanelState extends State<FirebaseReportsPanel>
         child: Column(children: [
           PageHeader(
               title: widget.sosOnly ? 'SOS 緊急回報' : '健康回報',
-              subtitle: 'Firestore 居民最新狀態 · 唯讀',
+              subtitle: 'Firestore 用戶最新狀態 · 唯讀',
               actions: [
                 PageHeaderButton(
                     icon: Icons.refresh,
@@ -194,7 +194,7 @@ class _FirebaseReportsPanelState extends State<FirebaseReportsPanel>
                         controller: _searchController,
                         decoration: const InputDecoration(
                             prefixIcon: Icon(Icons.search),
-                            hintText: '搜尋姓名或 Firebase UID',
+                            hintText: '搜尋姓名或 UID',
                             border: OutlineInputBorder(),
                             isDense: true),
                         onChanged: (value) => setState(() {
@@ -291,7 +291,7 @@ class _FirebaseReportsPanelState extends State<FirebaseReportsPanel>
           subtitle:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-                'Firebase UID ${_short(report.uid)} · ${report.status ?? '狀況未知'}${report.sos == true ? ' · SOS' : ''}'),
+                'UID ${_short(report.uid)} · ${report.status ?? '狀況未知'}${report.sos == true ? ' · SOS' : ''}'),
             Text(_time(report.reportTime)),
             if (report.dataQuality.isNotEmpty)
               const Text('部分資料待確認', style: TextStyle(color: Colors.orange)),
@@ -333,7 +333,7 @@ class _FirebaseReportsPanelState extends State<FirebaseReportsPanel>
                   if (_vm.error != null) const Text('更新失敗，顯示上次成功資料'),
                   Text('資料來源：Firestore health_reports（最新狀態）'),
                   Text('姓名：${report.name ?? '未提供'}'),
-                  Text('Firebase UID：${_short(report.uid)}'),
+                  Text('UID：${_short(report.uid)}'),
                   Text(
                       '來源事件：${report.eventId == null ? '未提供' : _short(report.eventId!)}'),
                   Text('健康狀況：${report.status ?? '未知'}'),
@@ -385,11 +385,10 @@ class _FirebaseReportsPanelState extends State<FirebaseReportsPanel>
     await Navigator.push<void>(
         context,
         MaterialPageRoute(
-            builder: (_) => FullMapPage(
+            builder: (_) => FullMapPage(showReferenceCircle:false,
                 lat: report.latitude!,
                 lng: report.longitude!,
                 title: 'Firestore 回報位置',
-                subtitle: '位置時間與精度未知',
-                showReferenceCircle: false)));
+                subtitle: '位置時間與精度未知')));
   }
 }

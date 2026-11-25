@@ -1,0 +1,21 @@
+{
+  "mockOnly": true,
+  "request": {
+    "type": "confirmSupplyPledgeReceipt",
+    "pledgeId": "synthetic-pledge-1",
+    "receivedQty": 3,
+    "expectedVersion": 0,
+    "clientRequestId": "synthetic-receipt-1"
+  },
+  "receipt": {
+    "status": "received",
+    "version": 1,
+    "pledgedQty": 5,
+    "receivedQty": 3,
+    "unit": "瓶",
+    "receivedByAdminUid": "synthetic-admin",
+    "receivedAt": "2026-11-23T00:00:00.000Z",
+    "operationId": "synthetic-receipt-1",
+    "itemId": "synthetic-item-1"
+  }
+}

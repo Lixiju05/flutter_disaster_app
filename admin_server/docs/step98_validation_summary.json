@@ -1,0 +1,42 @@
+{
+  "backendTests": {
+    "securityAndStartup": 30,
+    "preservedFirebaseAuthSupplySosNotifications": 35,
+    "total": 65,
+    "scope": "Mock / synthetic SQLite / local Auth Emulator only",
+    "finalSecurityRerun": 6
+  },
+  "flutterTests": {
+    "related": 30,
+    "finalWeatherRerun": 2,
+    "uniqueTotal": 30
+  },
+  "backendAnalyze": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 63
+  },
+  "flutterAnalyze": {
+    "errors": 0,
+    "warnings": 23,
+    "info": 249
+  },
+  "webReleaseBuild": "passed",
+  "privateWeatherCredentialLiteralsInBuild": 0,
+  "browser": {
+    "localLogin": true,
+    "dashboardRead": true,
+    "weatherNotConfiguredMessage": true,
+    "consoleErrors": 0
+  },
+  "realCwaCallExecuted": false,
+  "cloudOperationsExecuted": false,
+  "backup": "C:\\Users\\User\\HuCARES_Backups\\step98_checkpoint_20261125_143600_f3337348",
+  "preFormatBackupPreserved": "C:\\Users\\User\\HuCARES_Backups\\step98_20261125_143022_1f8c4233",
+  "format": {
+    "checkedFiles": 11,
+    "changedOnFinalCheck": 0
+  },
+  "priorStep98BackupsPreserved": true,
+  "cachedDiffWhitespaceFix": "removed one trailing blank line in step9_worktree_inventory.md"
+}

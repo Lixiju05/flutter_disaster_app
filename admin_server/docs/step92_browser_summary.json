@@ -1,0 +1,21 @@
+{
+  "checks": 24,
+  "viewports": [
+    "1280x720",
+    "1366x768",
+    "1920x1080"
+  ],
+  "pages": [
+    "指揮中心",
+    "健康回報",
+    "緊急事件",
+    "救難管理",
+    "用戶管理",
+    "物資管理",
+    "訊息通知",
+    "災害資訊"
+  ],
+  "opened": 24,
+  "renderFlexOverflows": 0,
+  "scope": "Local synthetic puli-demo; no phone end-to-end or cloud claim"
+}

@@ -9,6 +9,7 @@ Future<FirestoreHealthReportReader?>
 createFirebaseReportsReaderFromEnvironment({
   Map<String, String>? environment,
   Future<http.Client> Function()? authenticatedClientFactory,
+  Uri? emulator,
 }) async {
   final env = environment ?? Platform.environment;
   final enabled = env['FIREBASE_REPORTS_ENABLED'] ?? 'false';
@@ -33,7 +34,8 @@ createFirebaseReportsReaderFromEnvironment({
       .split(',')
       .map((v) => int.tryParse(v.trim()))
       .toList();
-  if (ids.any((id) => id == null || id <= 0)) {
+  if (env['ADMIN_AUTH_MODE'] != 'firebase' &&
+      ids.any((id) => id == null || id <= 0)) {
     throw const FirebaseConfigurationException(
       'FIREBASE_REPORTS_ADMIN_IDS_REQUIRED',
       'Explicit positive administrator IDs required',
@@ -44,8 +46,12 @@ createFirebaseReportsReaderFromEnvironment({
   try {
     return FirestoreHealthReportReader(
       config,
-      ids.cast<int>().toSet(),
-      FirestoreReadonlyReader(client, timeout: const Duration(seconds: 10)),
+      ids.whereType<int>().toSet(),
+      FirestoreReadonlyReader(
+        client,
+        timeout: const Duration(seconds: 10),
+        emulator: emulator,
+      ),
     );
   } catch (_) {
     client.close();

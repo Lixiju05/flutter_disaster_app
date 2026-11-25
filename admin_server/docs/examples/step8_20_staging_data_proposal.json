@@ -1,0 +1,461 @@
+{
+  "notice": "PROPOSAL ONLY. Not approved. Do not execute or seed automatically.",
+  "approved": false,
+  "project": "hucares-staging",
+  "database": "(default)",
+  "operation": "create_only",
+  "precondition": {
+    "exists": false
+  },
+  "maxDocuments": 14,
+  "documents": [
+    {
+      "path": "users/stg820-user-a",
+      "fields": {
+        "id": {
+          "stringValue": "stg820-user-a"
+        },
+        "name": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "area": {
+          "stringValue": "STAGING-ONLY"
+        },
+        "registeredAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        }
+      }
+    },
+    {
+      "path": "health_reports/stg820-user-a",
+      "fields": {
+        "id": {
+          "stringValue": "82000000-0000-4000-8000-000000000001"
+        },
+        "reporterId": {
+          "stringValue": "stg820-user-a"
+        },
+        "name": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "status": {
+          "stringValue": "未宣告"
+        },
+        "description": {
+          "stringValue": "Synthetic acceptance data only"
+        },
+        "sos": {
+          "booleanValue": true
+        },
+        "lat": {
+          "nullValue": null
+        },
+        "lng": {
+          "nullValue": null
+        },
+        "reportTime": {
+          "stringValue": "2026-11-23T00:00:00Z"
+        }
+      }
+    },
+    {
+      "path": "users/stg820-user-b",
+      "fields": {
+        "id": {
+          "stringValue": "stg820-user-b"
+        },
+        "name": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "area": {
+          "stringValue": "STAGING-ONLY"
+        },
+        "registeredAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        }
+      }
+    },
+    {
+      "path": "health_reports/stg820-user-b",
+      "fields": {
+        "id": {
+          "stringValue": "82000000-0000-4000-8000-000000000002"
+        },
+        "reporterId": {
+          "stringValue": "stg820-user-b"
+        },
+        "name": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "status": {
+          "stringValue": "輕傷"
+        },
+        "description": {
+          "stringValue": "Synthetic acceptance data only"
+        },
+        "sos": {
+          "booleanValue": false
+        },
+        "lat": {
+          "nullValue": null
+        },
+        "lng": {
+          "nullValue": null
+        },
+        "reportTime": {
+          "stringValue": "2026-11-23T00:00:00Z"
+        }
+      }
+    },
+    {
+      "path": "users/stg820-user-c",
+      "fields": {
+        "id": {
+          "stringValue": "stg820-user-c"
+        },
+        "name": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "area": {
+          "stringValue": "STAGING-ONLY"
+        },
+        "registeredAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        }
+      }
+    },
+    {
+      "path": "health_reports/stg820-user-c",
+      "fields": {
+        "id": {
+          "stringValue": "82000000-0000-4000-8000-000000000003"
+        },
+        "reporterId": {
+          "stringValue": "stg820-user-c"
+        },
+        "name": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "status": {
+          "stringValue": "安全"
+        },
+        "description": {
+          "stringValue": "Synthetic acceptance data only"
+        },
+        "sos": {
+          "booleanValue": false
+        },
+        "lat": {
+          "nullValue": null
+        },
+        "lng": {
+          "nullValue": null
+        },
+        "reportTime": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        }
+      }
+    },
+    {
+      "path": "supply_items/stg820-item-a",
+      "fields": {
+        "name": {
+          "stringValue": "Stage820 Item a"
+        },
+        "unit": {
+          "stringValue": "unit"
+        },
+        "category": {
+          "stringValue": "staging-test"
+        },
+        "inventoryQty": {
+          "integerValue": "0"
+        },
+        "totalRequestedQty": {
+          "integerValue": "2"
+        },
+        "totalPledgedQty": {
+          "integerValue": "6"
+        }
+      }
+    },
+    {
+      "path": "supply_requests/stg820-request-a",
+      "fields": {
+        "userId": {
+          "stringValue": "stg820-user-a"
+        },
+        "userName": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "itemId": {
+          "stringValue": "stg820-item-a"
+        },
+        "itemName": {
+          "stringValue": "Stage820 Item a"
+        },
+        "unit": {
+          "stringValue": "unit"
+        },
+        "quantity": {
+          "integerValue": "2"
+        },
+        "status": {
+          "stringValue": "pending"
+        },
+        "createdAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        },
+        "updatedAt": {
+          "nullValue": null
+        }
+      }
+    },
+    {
+      "path": "supply_items/stg820-item-b",
+      "fields": {
+        "name": {
+          "stringValue": "Stage820 Item b"
+        },
+        "unit": {
+          "stringValue": "unit"
+        },
+        "category": {
+          "stringValue": "staging-test"
+        },
+        "inventoryQty": {
+          "integerValue": "0"
+        },
+        "totalRequestedQty": {
+          "integerValue": "3"
+        },
+        "totalPledgedQty": {
+          "integerValue": "0"
+        }
+      }
+    },
+    {
+      "path": "supply_requests/stg820-request-b",
+      "fields": {
+        "userId": {
+          "stringValue": "stg820-user-b"
+        },
+        "userName": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "itemId": {
+          "stringValue": "stg820-item-b"
+        },
+        "itemName": {
+          "stringValue": "Stage820 Item b"
+        },
+        "unit": {
+          "stringValue": "unit"
+        },
+        "quantity": {
+          "integerValue": "3"
+        },
+        "status": {
+          "stringValue": "pending"
+        },
+        "createdAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        },
+        "updatedAt": {
+          "nullValue": null
+        }
+      }
+    },
+    {
+      "path": "supply_pledges/stg820-pledge-a",
+      "fields": {
+        "userId": {
+          "stringValue": "stg820-user-a"
+        },
+        "userName": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "itemId": {
+          "stringValue": "stg820-item-a"
+        },
+        "itemName": {
+          "stringValue": "Stage820 Item a"
+        },
+        "unit": {
+          "stringValue": "unit"
+        },
+        "qty": {
+          "integerValue": "1"
+        },
+        "status": {
+          "stringValue": "pledged"
+        },
+        "pledgedAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        },
+        "updatedAt": {
+          "nullValue": null
+        }
+      }
+    },
+    {
+      "path": "supply_pledges/stg820-pledge-b",
+      "fields": {
+        "userId": {
+          "stringValue": "stg820-user-b"
+        },
+        "userName": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "itemId": {
+          "stringValue": "stg820-item-a"
+        },
+        "itemName": {
+          "stringValue": "Stage820 Item a"
+        },
+        "unit": {
+          "stringValue": "unit"
+        },
+        "qty": {
+          "integerValue": "2"
+        },
+        "status": {
+          "stringValue": "delivered"
+        },
+        "pledgedAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        },
+        "updatedAt": {
+          "nullValue": null
+        }
+      }
+    },
+    {
+      "path": "supply_pledges/stg820-pledge-c",
+      "fields": {
+        "userId": {
+          "stringValue": "stg820-user-c"
+        },
+        "userName": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "itemId": {
+          "stringValue": "stg820-item-a"
+        },
+        "itemName": {
+          "stringValue": "Stage820 Item a"
+        },
+        "unit": {
+          "stringValue": "unit"
+        },
+        "qty": {
+          "integerValue": "3"
+        },
+        "status": {
+          "stringValue": "cancelled"
+        },
+        "pledgedAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        },
+        "updatedAt": {
+          "nullValue": null
+        }
+      }
+    },
+    {
+      "path": "sos_events/stg820-sos-a",
+      "fields": {
+        "schemaVersion": {
+          "integerValue": "1"
+        },
+        "sosEventId": {
+          "stringValue": "stg820-sos-a"
+        },
+        "reporterUid": {
+          "stringValue": "stg820-user-a"
+        },
+        "name": {
+          "stringValue": "Stage820 Synthetic User"
+        },
+        "createdAt": {
+          "timestampValue": "2026-11-23T00:00:00Z"
+        },
+        "resident": {
+          "mapValue": {
+            "fields": {
+              "state": {
+                "stringValue": "active"
+              },
+              "healthStatus": {
+                "stringValue": "未宣告"
+              },
+              "description": {
+                "stringValue": "Synthetic case, not a real emergency"
+              },
+              "reportedAt": {
+                "timestampValue": "2026-11-23T00:00:00Z"
+              },
+              "withdrawnAt": {
+                "nullValue": null
+              },
+              "location": {
+                "mapValue": {
+                  "fields": {
+                    "latitude": {
+                      "nullValue": null
+                    },
+                    "longitude": {
+                      "nullValue": null
+                    },
+                    "capturedAt": {
+                      "nullValue": null
+                    },
+                    "accuracyMeters": {
+                      "nullValue": null
+                    },
+                    "source": {
+                      "stringValue": "synthetic_test"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "handling": {
+          "mapValue": {
+            "fields": {
+              "status": {
+                "stringValue": "pending"
+              },
+              "version": {
+                "integerValue": "0"
+              },
+              "startedAt": {
+                "nullValue": null
+              },
+              "completedAt": {
+                "nullValue": null
+              },
+              "updatedAt": {
+                "nullValue": null
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "excluded": [
+    "admin_roles",
+    "supply_request_handling",
+    "supply_operations",
+    "health_report_sensitive",
+    "Firebase Auth accounts",
+    "IAM",
+    "Rules",
+    "indexes",
+    "existing documents"
+  ],
+  "manifestUpdateRequiredBeforeExecution": true
+}

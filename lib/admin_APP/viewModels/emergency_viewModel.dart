@@ -1,72 +1,111 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_disaster_app/core/models/emergency_request.dart';
-import 'package:flutter_disaster_app/core/repositories/admin_repository.dart';
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import '../../core/models/cloud_admin_models.dart';
+import '../services/admin_api_client.dart';
 
 class EmergencyViewModel extends ChangeNotifier {
-  final AdminRepository _repository = AdminRepository();
-
-  List<EmergencyRequest> _emergencies = [];
-  bool _isLoading = false;
-  String? _errorMessage;
-
-  List<EmergencyRequest> get emergencies => _emergencies;
-  bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
-
-  EmergencyViewModel() {
-    loadEmergencies();
+  final AdminApiClient api;
+  EmergencyViewModel({AdminApiClient? api})
+      : api = api ?? AdminApiClient.shared {
+    this.api.session.addListener(_sessionChanged);
   }
-
-  Future<void> loadEmergencies() async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      _emergencies = await _repository.getEmergencies();
-    } catch (e) {
-      _errorMessage = '緊急事件資料載入失敗';
-      debugPrint('Load emergencies error: $e');
-      _emergencies = [];
-    } finally {
-      _isLoading = false;
+  void _sessionChanged() {
+    if (!api.session.signedIn) {
+      emergencies = [];
+      dashboard = null;
+      nextPage = null;
+      operations.clear();
+      errorMessage = null;
+      dashboardError = null;
       notifyListeners();
     }
   }
 
-  Future<bool> markHandled(EmergencyRequest emergency) {
-    return _setStatus(emergency, 'resolved');
+  @override
+  void dispose() {
+    api.session.removeListener(_sessionChanged);
+    super.dispose();
   }
 
-  Future<bool> markProcessing(EmergencyRequest emergency) {
-    return _setStatus(emergency, 'processing');
-  }
-
-  Future<bool> _setStatus(
-    EmergencyRequest emergency,
-    String status,
-  ) async {
+  List<SosCase> emergencies = [];
+  bool isLoading = false, busy = false;
+  String? errorMessage, nextPage, dashboardError;
+  Map<String, dynamic>? dashboard;
+  bool get isOfflineDemo => false;
+  final operations = <String, Map<String, dynamic>>{};
+  Future<void> loadEmergencies({bool more = false}) async {
+    if (isLoading) return;
+    isLoading = true;
+    notifyListeners();
     try {
-      final success = await _repository.updateEmergencyStatus(
-        emergencyId: emergency.emergencyId,
-        status: status,
-      );
-
-      if (success) {
-        final index = _emergencies.indexWhere(
-          (e) => e.emergencyId == emergency.emergencyId,
-        );
-
-        if (index != -1) {
-          _emergencies[index] = _emergencies[index].copyWith(status: status);
-          notifyListeners();
-        }
+      final result = await api.post({
+        'type': 'getSosEvents',
+        if (more && nextPage != null) 'pageToken': nextPage
+      });
+      final data = result['data'] as Map;
+      final page = (data['events'] as List)
+          .map((e) => SosCase(Map<String, dynamic>.from(e)))
+          .toList();
+      emergencies = more ? [...emergencies, ...page] : page;
+      nextPage = data['nextPageToken'] as String?;
+      errorMessage = null;
+      try {
+        dashboard = Map<String, dynamic>.from(
+            (await api.post({'type': 'getFirestoreDashboard'}))['data']);
+        dashboardError = null;
+      } catch (e) {
+        dashboardError = e.toString();
       }
-
-      return success;
     } catch (e) {
-      debugPrint('Update emergency status error: $e');
+      errorMessage = e.toString();
+      if (e is AdminApiError && [401, 403].contains(e.status)) {
+        emergencies = [];
+        dashboard = null;
+      }
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> markProcessing(SosCase e) => transition(e, false);
+  Future<bool> markHandled(SosCase e, {Map<String, String>? confirmation}) =>
+      transition(e, true, confirmation: confirmation);
+  Future<bool> transition(SosCase e, bool complete,
+      {Map<String, String>? confirmation}) async {
+    if (busy) return false;
+    busy = true;
+    notifyListeners();
+    final key = '${e.emergencyId}/$complete';
+    final body = operations.putIfAbsent(
+        key,
+        () => {
+              'type': complete
+                  ? 'completeSosEventProcessing'
+                  : 'startSosEventProcessing',
+              'sosEventId': e.emergencyId,
+              'expectedVersion': e.version,
+              'clientRequestId': const Uuid().v4(),
+              if (confirmation != null) ...confirmation
+            });
+    try {
+      await api.post(body);
+      operations.remove(key);
+      await api.post({'type': 'getSosEventById', 'sosEventId': e.emergencyId});
+      await api
+          .post({'type': 'getSosEventActions', 'sosEventId': e.emergencyId});
+      await loadEmergencies();
+      return true;
+    } catch (error) {
+      if (error is AdminApiError && error.status == 409) {
+        operations.remove(key);
+        await loadEmergencies();
+      }
+      errorMessage = error.toString();
       return false;
+    } finally {
+      busy = false;
+      notifyListeners();
     }
   }
 }

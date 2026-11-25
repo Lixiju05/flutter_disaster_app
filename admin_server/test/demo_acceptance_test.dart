@@ -1,3 +1,4 @@
+import 'package:admin_server/services/admin_session_store.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -9,6 +10,7 @@ class DemoServer {
   final String worker;
   final String packages;
   bool allowLegacyWrites = false;
+  final String bootstrapPassword = AdminSessionStore.generateToken();
   Process? process;
   int? port;
   final HttpClient client = HttpClient();
@@ -21,11 +23,16 @@ class DemoServer {
     final executable =
         '${sdk.path}${Platform.pathSeparator}'
         '${Platform.isWindows ? 'dart.exe' : 'dart'}';
-    process = await Process.start(executable, [
-      if (allowLegacyWrites) '-DALLOW_LEGACY_INVENTORY_WRITES=true',
-      '--packages=$packages',
-      worker,
-    ], workingDirectory: directory.path);
+    process = await Process.start(
+      executable,
+      [
+        if (allowLegacyWrites) '-DALLOW_LEGACY_INVENTORY_WRITES=true',
+        '--packages=$packages',
+        worker,
+      ],
+      workingDirectory: directory.path,
+      environment: {'TEST_SQLITE_ADMIN_PASSWORD': bootstrapPassword},
+    );
     process!.stdout
         .transform(utf8.decoder)
         .transform(const LineSplitter())
@@ -129,9 +136,9 @@ void main() {
     final result = await server.post({
       'type': 'login',
       'username': 'admin_ncnu',
-      'password': '1234',
+      'password': server.bootstrapPassword,
     });
-    print('LOGIN_RESULT: $result');
+    print('LOGIN_RESULT: HTTP ${result.$1}; success=${result.$2['success']}');
     expect(
       result.$1,
       200,
@@ -147,7 +154,7 @@ void main() {
       (await server.post({
         'type': 'login',
         'username': 'admin_ncnu',
-        'password': 'wrong',
+        'password': '${server.bootstrapPassword}-wrong',
       })).$1,
       403,
     );
@@ -449,6 +456,8 @@ void main() {
     print('LEGACY_FLOW_DOES_NOT_UPDATE_OFFICE_STATION_STOCK');
   });
 
+  // Four isolated worker startups retain their individual 30s readiness bounds.
+  // Give the whole restart-persistence scenario a separate finite outer budget.
   test('單中心新需求及配送狀態在重啟後保存，取貨只扣一次', () async {
     Future<Map<String, dynamic>> stock() async =>
         (await server.list('getStationInventory', {
@@ -518,5 +527,5 @@ void main() {
     );
     expect((await stock())['stockQty'], afterPickup['stockQty']);
     expect((await stock())['reservedQty'], afterPickup['reservedQty']);
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

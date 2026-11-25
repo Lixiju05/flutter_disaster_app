@@ -6,8 +6,6 @@ import 'package:flutter_disaster_app/admin_APP/screens/weather_service.dart'; //
 // ══════════════════════════════════════════════════════════
 
 class WeatherViewModel extends ChangeNotifier {
-  static const String _apiKey = 'CWA-AFE44442-4E97-4836-A31F-0D743B56732B';
-
   // ── 狀態 ──
   bool _isLoading = false;
   bool _isOffline = false; // 真正的離線（API 完全失敗）
@@ -44,16 +42,9 @@ class WeatherViewModel extends ChangeNotifier {
     try {
       await _loadAlerts();
 
-      // 真正的離線 = 警報來源完全沒資料
-      _isOffline = _realAlerts.isEmpty;
-      _hasRealData = !_isOffline;
-
-      if (_isOffline) {
-        debugPrint('[WeatherViewModel] 全部 API 失敗，系統離線');
-        _errorMessage = '無法連線至氣象資料伺服器';
-      } else {
-        _errorMessage = null;
-      }
+      _isOffline = false;
+      _hasRealData = true;
+      _errorMessage = null;
     } catch (e) {
       _errorMessage = '資料載入失敗：$e';
       _isOffline = true;
@@ -73,13 +64,6 @@ class WeatherViewModel extends ChangeNotifier {
   // ── 私有載入方法 ──
 
   Future<void> _loadAlerts() async {
-    try {
-      final alerts = await WeatherService.fetchAllAlerts(apiKey: _apiKey);
-      _realAlerts = alerts;
-      debugPrint('[WeatherViewModel] 警報：${alerts.length} 筆');
-    } catch (e) {
-      debugPrint('[WeatherViewModel] 警報載入失敗: $e');
-      _realAlerts = [];
-    }
+    _realAlerts = await WeatherService.fetchAllAlerts();
   }
 }

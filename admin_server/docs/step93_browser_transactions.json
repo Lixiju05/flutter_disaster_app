@@ -1,0 +1,61 @@
+{
+  "scope": "Local Emulator only; synthetic puli-demo",
+  "project": "demo-hucares-sos",
+  "database": "puli-demo",
+  "requestId": "puli-step93-request",
+  "pledgeId": "puli-step93-pledge",
+  "stockStages": {
+    "before": 82,
+    "started": 82,
+    "issued": 80,
+    "completed": 80,
+    "received": 83
+  },
+  "issuedQty": 2,
+  "remainingQty": 0,
+  "pledgedQty": 3,
+  "receivedQty": 3,
+  "requestResidentStatus": "pending",
+  "pledgeResidentStatus": "delivered",
+  "movements": [
+    {
+      "type": "confirmSupplyPledgeReceipt",
+      "qty": 3,
+      "beforeQty": 80,
+      "afterQty": 83,
+      "requestLinked": false,
+      "pledgeLinked": true
+    },
+    {
+      "type": "issueInventory",
+      "qty": -2,
+      "beforeQty": 82,
+      "afterQty": 80,
+      "requestLinked": true,
+      "pledgeLinked": false
+    }
+  ],
+  "independentHealth": {
+    "status": "輕傷",
+    "handlingStatus": "completed",
+    "version": 2,
+    "historyCount": 2,
+    "allHistoryHasActor": true
+  },
+  "metrics": {
+    "registeredResidents": 18,
+    "injuredResidents": 9,
+    "pendingPledgeReceipts": 3,
+    "pendingSupplyRequests": 6
+  },
+  "healthCounts": {
+    "total": 18,
+    "safe": 8,
+    "injured": 6,
+    "critical": 3,
+    "unknown": 0,
+    "undeclared": 1
+  },
+  "mobileEndToEndClaimed": false,
+  "cloudModified": false
+}

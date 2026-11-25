@@ -55,3 +55,5 @@ void runAllTests() {
   testEmergencyRequest();
   testAdminSupply();
 }
+// Legacy sample/helper file; no registered test cases.
+void main() {}

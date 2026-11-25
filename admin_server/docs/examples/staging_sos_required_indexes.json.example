@@ -1,0 +1,33 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "sos_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "handling.status", "order": "ASCENDING"},
+        {"fieldPath": "resident.reportedAt", "order": "DESCENDING"},
+        {"fieldPath": "__name__", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "sos_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "resident.state", "order": "ASCENDING"},
+        {"fieldPath": "resident.reportedAt", "order": "DESCENDING"},
+        {"fieldPath": "__name__", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "sos_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "handling.status", "order": "ASCENDING"},
+        {"fieldPath": "resident.state", "order": "ASCENDING"},
+        {"fieldPath": "resident.reportedAt", "order": "DESCENDING"},
+        {"fieldPath": "__name__", "order": "DESCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

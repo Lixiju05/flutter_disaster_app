@@ -2,6 +2,8 @@
 
 ## 版本與驗收界線
 
+> 第五階段已核對居民最新 main d5083db，新增單筆查詢、有限來源頁的 status／keyword 篩選與 Firebase 管理員模式。敏感集合仍不讀取，taskStatus 不更新；現行擴充與 UI 交付見 [第五階段契約](firebase_business_phase5.md)。下文版本／專案差異為先前稽核歷史，不代表本次實際 APK 驗證。
+
 管理端基底為最新 `origin/main`：`7394b2a`。分支 `integration/firestore-health-sos-readonly-20261117`，工作樹為 `C:\Users\User\AppData\Local\Temp\hucares-firestore-reports-20261117`。未修改原工作區 main、正式 SQLite、Flutter UI、居民 App、IAM、Rules 或 ADC。未執行真實 Firebase 讀取或寫入，沒有 Commit／Push／Merge。
 
 居民端 main 已向 GitHub 核對為 `3721b37`，並讀取以下實際程式：

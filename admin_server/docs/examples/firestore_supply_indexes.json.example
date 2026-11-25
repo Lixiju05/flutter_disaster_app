@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "supply_items",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "name", "order": "ASCENDING"},
+        {"fieldPath": "unit", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'dashboard_page.dart'
     show kGreen, kMuted, kBorder, kBlue, kOrange, kTextMain, kTextSub;
-import 'area_data.dart';
 import 'gov_shelter_service.dart';
 
 class ShelterData {
@@ -122,8 +121,7 @@ class _ShelterMapDialogState extends State<ShelterMapDialog> {
   }
 
   String get _areaShortName {
-    final data = AreaDataHelper.findByName(widget.adminArea);
-    return data.name;
+    return widget.adminArea;
   }
 
   String _formatNumber(int value) {
