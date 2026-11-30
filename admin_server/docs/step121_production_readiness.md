@@ -7,3 +7,7 @@
 目前Staging Reader 00007-hes、gate=false、Writer代入權撤回，沒有以SA發布Notice。既有雲端證據不是本輪新交易。現行runtime閉包與既有Linux image相同；本輪變更為測試、工具可攜性及文件，不宣稱已部署新Git commit。
 
 部署或公告真機發送必須另行授權；不能用CORS當Auth。
+
+## STEP 12.3 B 更新
+
+正式 Reader 已按本輪獨立授權部署，Billing 已連結、預算已建立；精確資源與實際／待驗項見 step123b_acceptance.md。合法管理員登入／八頁及三個 SOS 索引仍待補驗／核准；原 Writer／公告門檻不因 Reader 上線而解除。

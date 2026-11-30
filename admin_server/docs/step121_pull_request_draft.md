@@ -9,3 +9,5 @@
 安全：歷史 SQLite 為持有人確認的合成資料、測試帳密未重用；本機舊 TLS 殘留已移除。舊 CWA 持有人回覆刪除，使用者接受未獨立驗證失效的殘餘風險；未呼叫舊碼，遠端歷史暴露限制保留。正式庫存 Rules／Seed、交易後取消、公告成對 Rules／Python 取代鎖及手機真機驗收仍有獨立上線門檻。
 
 保持 Draft；head integration/firestore-health-sos-readonly-20261117，base main；不 Merge。既有本機 artifacts 不納入本次新提交。
+
+Production Reader 已發布 https://bitchat-android-disaster-app.web.app ，25 項限定公開入口檢查通過；業務 Writer／公告停用，合法管理員登入八頁待本人補驗。三種正式 SOS 篩選實際缺索引，未擅自建立，仍列 Reader 功能缺口。詳見 step123b_acceptance.md；不將此視為全面正式／手機驗收通過。
