@@ -12,6 +12,13 @@ class HostedCapability {
       HostedAdminConfig.project == 'hucares-staging' &&
       HostedAdminConfig.database == '(default)' &&
       RegExp(r'^stg115bp-\d{8}-[a-f0-9]{10}$').hasMatch(approvedRun);
+  static bool get productionProfile =>
+      HostedAdminConfig.enabled &&
+      HostedAdminConfig.mode == 'production-readwrite' &&
+      HostedAdminConfig.project == 'bitchat-android-disaster-app' &&
+      HostedAdminConfig.database == '(default)' &&
+      !requested;
+  static bool get enabled => profile || productionProfile;
   static Map<String, dynamic>? _value;
   static final Map<String, String> _operations = {};
   static final Set<String> _taken = {};
@@ -24,7 +31,7 @@ class HostedCapability {
   }
 
   static bool get active =>
-      profile &&
+      enabled &&
       _value != null &&
       DateTime.now().toUtc().isBefore(
           DateTime.tryParse('${_value!['expiresAt']}') ?? DateTime(1970));
@@ -32,6 +39,30 @@ class HostedCapability {
       active && (_value!['modules'] as List).contains(name);
   static void install(Map<String, dynamic> data, String uid) {
     clear();
+    if (productionProfile) {
+      final expiry = DateTime.tryParse('${data['expiresAt']}');
+      final modules = data['modules'];
+      if (data['authority'] != 'production-business-v1' ||
+          data['projectId'] != HostedAdminConfig.project ||
+          data['databaseId'] != HostedAdminConfig.database ||
+          data['adminUid'] != uid ||
+          data['readOnly'] != false ||
+          data['noticePublishing'] != false ||
+          expiry == null ||
+          !DateTime.now().toUtc().isBefore(expiry) ||
+          expiry.difference(DateTime.now().toUtc()) > const Duration(days: 7) ||
+          !RegExp(r'^prod-[a-z0-9-]{8,64}$')
+              .hasMatch('${data['approvalId']}') ||
+          modules is! List ||
+          modules.isEmpty ||
+          modules
+              .any((m) => !{'sos', 'health', 'supply', 'mesh'}.contains(m))) {
+        throw const FormatException('HOSTED_PRODUCTION_CAPABILITY_INVALID');
+      }
+      _value =
+          Map.unmodifiable({...data, 'modules': List.unmodifiable(modules)});
+      return;
+    }
     if (!profile ||
         data['projectId'] != 'hucares-staging' ||
         data['databaseId'] != '(default)' ||
@@ -56,6 +87,12 @@ class HostedCapability {
     final original = input['clientRequestId'];
     if (original is! String)
       throw const FormatException('HOSTED_OPERATION_ID_REQUIRED');
+    if (productionProfile) {
+      if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(original)) {
+        throw const FormatException('HOSTED_OPERATION_ID_REQUIRED');
+      }
+      return Map<String, dynamic>.from(input);
+    }
     final key = '${input['type']}:$original';
     var selected = _operations[key];
     if (selected == null) {

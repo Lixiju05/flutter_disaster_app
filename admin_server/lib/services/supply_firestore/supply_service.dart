@@ -325,6 +325,7 @@ class FirestoreSupplyService {
   final bool meshReadsEnabled;
   final bool localMeshHandlingEnabled;
   final bool controlledStagingMeshHandling;
+  final bool productionMeshHandlingApproved;
   final MeshSource? meshSource;
   FirestoreSupplyService(
     this.store,
@@ -332,6 +333,7 @@ class FirestoreSupplyService {
     this.meshReadsEnabled = false,
     this.localMeshHandlingEnabled = false,
     this.controlledStagingMeshHandling = false,
+    this.productionMeshHandlingApproved = false,
     this.meshSource,
     this.readsEnabled = false,
     this.writesEnabled = false,
@@ -450,6 +452,11 @@ class FirestoreSupplyService {
                     store is FirestoreSupplyStore &&
                     (store as FirestoreSupplyStore).project ==
                         'hucares-staging' &&
+                    (store as FirestoreSupplyStore).emulator == null ||
+                productionMeshHandlingApproved &&
+                    store is FirestoreSupplyStore &&
+                    (store as FirestoreSupplyStore).project ==
+                        'bitchat-android-disaster-app' &&
                     (store as FirestoreSupplyStore).emulator == null),
       ).execute(bearer, input);
       return supplyReadTypes.contains(type) ? {'data': result} : result;

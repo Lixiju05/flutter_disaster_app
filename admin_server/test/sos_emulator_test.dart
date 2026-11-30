@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:convert';
 import 'dart:io';
 import 'package:test/test.dart';
@@ -139,7 +140,10 @@ void main() {
         if (address != '127.0.0.1:9099') {
           throw StateError('Use only 127.0.0.1:9099');
         }
-        f = SosEmulatorFixture(project: 'demo-hucares-sos-pagination');
+        f = SosEmulatorFixture(
+          project:
+              'demo-sos-${Random.secure().nextInt(0x7fffffff).toRadixString(16)}',
+        );
       });
       tearDown(() async => f.close());
       test('list filters, pagination and detail with unknown GPS', () async {

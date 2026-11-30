@@ -189,79 +189,106 @@ class SosEventService {
         expected < 0) {
       throw const SosException(400, 'SOS_INVALID_ARGUMENT');
     }
-    return store.transaction((tx) async {
-      // Rechecked on every transaction retry, before any reads/writes.
+    Future<Map<String, Object?>> replay(Map<String, Object?> old) async {
+      if (old['sosEventId'] != id ||
+          old['operationId'] != requestId ||
+          (adminId is int
+              ? old['actorAdminId'] != adminId
+              : old['actorSource'] != 'firebase' ||
+                    old['actorFirebaseUid'] !=
+                        (adminId as String).substring(9)) ||
+          (old['note'] ?? '') != note ||
+          old['confirmationMethod'] != confirmation ||
+          old['action'] != type ||
+          old['fromVersion'] != expected ||
+          old['toVersion'] != expected + 1 ||
+          old['toStatus'] != target) {
+        throw const SosException(409, 'SOS_IDEMPOTENCY_CONFLICT');
+      }
       if (await guard.authenticate(authorization, permission: 'sos.write') !=
           adminId) {
         throw const SosException(401, 'ADMIN_SESSION_CHANGED');
       }
-      final action = await tx.getAction(id as String, requestId as String);
-      final document = await tx.getEvent(id);
-      if (document == null) throw const SosException(404, 'SOS_NOT_FOUND');
-      final event = SosEvent.fromData(id, document.data);
-      if (action != null) {
-        final old = action.data;
-        if (old['sosEventId'] != id ||
-            old['operationId'] != requestId ||
-            (adminId is int
-                ? old['actorAdminId'] != adminId
-                : old['actorSource'] != 'firebase' ||
-                      old['actorFirebaseUid'] !=
-                          (adminId as String).substring(9)) ||
-            (old['note'] ?? '') != note ||
-            old['confirmationMethod'] != confirmation ||
-            old['action'] != type ||
-            old['fromVersion'] != expected ||
-            old['toVersion'] != expected + 1 ||
-            old['toStatus'] != target) {
-          throw const SosException(409, 'SOS_IDEMPOTENCY_CONFLICT');
+      return _result(id, requestId, target, expected + 1, true);
+    }
+
+    try {
+      return await store.transaction((tx) async {
+        // Rechecked on every transaction retry, before any reads/writes.
+        if (await guard.authenticate(authorization, permission: 'sos.write') !=
+            adminId) {
+          throw const SosException(401, 'ADMIN_SESSION_CHANGED');
+        }
+        final action = await tx.getAction(id as String, requestId as String);
+        final document = await tx.getEvent(id);
+        if (document == null) throw const SosException(404, 'SOS_NOT_FOUND');
+        final event = SosEvent.fromData(id, document.data);
+        if (action != null) return replay(action.data);
+        if (event.version != expected) {
+          throw const SosException(409, 'SOS_VERSION_CONFLICT');
+        }
+        final requiredStatus = target == 'processing'
+            ? 'pending'
+            : 'processing';
+        if (event.status != requiredStatus) {
+          throw const SosException(409, 'SOS_STATE_CONFLICT');
+        }
+        // STEP95: withdrawal blocks every NEW handling transition. Historical
+        // idempotent receipts above remain readable; no implicit case closure.
+        if (event.residentState != 'active') {
+          throw const SosException(409, 'SOS_WITHDRAWN');
         }
         await guard.authenticate(authorization, permission: 'sos.write');
-        return _result(id, requestId, target, expected + 1, true);
-      }
-      if (event.version != expected) {
-        throw const SosException(409, 'SOS_VERSION_CONFLICT');
-      }
-      final requiredStatus = target == 'processing' ? 'pending' : 'processing';
-      if (event.status != requiredStatus) {
-        throw const SosException(409, 'SOS_STATE_CONFLICT');
-      }
-      // STEP95: withdrawal blocks every NEW handling transition. Historical
-      // idempotent receipts above remain readable; no implicit case closure.
-      if (event.residentState != 'active') {
-        throw const SosException(409, 'SOS_WITHDRAWN');
-      }
-      await guard.authenticate(authorization, permission: 'sos.write');
-      tx.updateHandling(
-        id,
-        document,
-        {
-          'status': target,
-          'version': expected + 1,
+        tx.updateHandling(
+          id,
+          document,
+          {
+            'status': target,
+            'version': expected + 1,
+            if (note.isNotEmpty) 'note': note,
+            if (confirmation != null) 'confirmationMethod': confirmation,
+          },
+          {target == 'processing' ? 'startedAt' : 'completedAt', 'updatedAt'},
+        );
+        tx.createAction(id, requestId, {
+          'schemaVersion': 1,
           if (note.isNotEmpty) 'note': note,
           if (confirmation != null) 'confirmationMethod': confirmation,
-        },
-        {target == 'processing' ? 'startedAt' : 'completedAt', 'updatedAt'},
-      );
-      tx.createAction(id, requestId, {
-        'schemaVersion': 1,
-        if (note.isNotEmpty) 'note': note,
-        if (confirmation != null) 'confirmationMethod': confirmation,
-        'sosEventId': id,
-        'operationId': requestId,
-        'actorAdminId': adminId is int ? adminId : null,
-        if (adminId is String) ...{
-          'actorSource': 'firebase',
-          'actorFirebaseUid': adminId.substring(9),
-        },
-        'action': type,
-        'fromStatus': event.status,
-        'toStatus': target,
-        'fromVersion': expected,
-        'toVersion': expected + 1,
+          'sosEventId': id,
+          'operationId': requestId,
+          'actorAdminId': adminId is int ? adminId : null,
+          if (adminId is String) ...{
+            'actorSource': 'firebase',
+            'actorFirebaseUid': adminId.substring(9),
+          },
+          'action': type,
+          'fromStatus': event.status,
+          'toStatus': target,
+          'fromVersion': expected,
+          'toVersion': expected + 1,
+        });
+        return _result(id, requestId, target, expected + 1, false);
       });
-      return _result(id, requestId, target, expected + 1, false);
-    });
+    } on SosException catch (e) {
+      if (e.code != 'SOS_RETRY_REQUIRED' || store is! SosActionReceiptReader)
+        rethrow;
+      // Bounded contention can exhaust retries after an identical request has
+      // already committed. Resolve only its immutable, matching audit receipt.
+      // No new write and no retry of an unconfirmed commit is performed here.
+      if (await guard.authenticate(authorization, permission: 'sos.write') !=
+          adminId) {
+        throw const SosException(401, 'ADMIN_SESSION_CHANGED');
+      }
+      final receipt = await (store as SosActionReceiptReader).getActionReceipt(
+        id as String,
+        requestId as String,
+      );
+      if (receipt == null) rethrow;
+      final current = await store.getEvent(id);
+      if (current == null) throw const SosException(404, 'SOS_NOT_FOUND');
+      SosEvent.fromData(id, current.data);
+      return replay(receipt.data);
+    }
   }
 
   Map<String, Object?> _result(

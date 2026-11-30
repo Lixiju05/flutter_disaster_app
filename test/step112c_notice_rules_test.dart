@@ -45,12 +45,14 @@ String userToken(String project, String uid) {
       })}.';
 }
 
-void main() {
+void runNoticeRulesTests(
+    {String rulesPath =
+        'admin_server/docs/drafts/step112c_staging.rules.example'}) {
   test(
       'C isolated Rules: reciprocal pair/header, guards, concurrency, atomic rollback and six devices',
       () async {
     HttpOverrides.global = null;
-    final project = 'demo-nc-${DateTime.now().millisecondsSinceEpoch}';
+    final project = 'demo-nc-${newNoticeId()}';
     final client = http.Client();
     final db = 'projects/$project/databases/(default)';
     final root = 'http://127.0.0.1:9099/v1/$db/documents';
@@ -71,9 +73,7 @@ void main() {
               'files': [
                 {
                   'name': 'firestore.rules',
-                  'content': File(
-                          'admin_server/docs/drafts/step112c_staging.rules.example')
-                      .readAsStringSync()
+                  'content': File(rulesPath).readAsStringSync()
                 }
               ]
             }
@@ -294,3 +294,5 @@ void main() {
           : false,
       timeout: const Timeout(Duration(minutes: 3)));
 }
+
+void main() => runNoticeRulesTests();

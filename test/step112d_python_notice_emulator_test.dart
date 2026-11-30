@@ -8,11 +8,13 @@ import 'package:flutter_disaster_app/admin_APP/services/admin_notice/notice_comp
 import 'package:flutter_disaster_app/admin_APP/services/admin_notice/notice_wire.dart';
 import 'step112c_notice_rules_test.dart' as c;
 
-void main() {
+void runPythonNoticeTests(
+    {String rulesPath =
+        'admin_server/docs/drafts/step112c_staging.rules.example'}) {
   test('Python pair/guard compatibility and Python versus Dart concurrency',
       () async {
     HttpOverrides.global = null;
-    final project = 'demo-pyd-${DateTime.now().millisecondsSinceEpoch}';
+    final project = 'demo-pyd-${newNoticeId()}';
     final cachedPython = File('.dart_tool/step105_py/Scripts/python.exe');
     final python = Platform.environment['CARES_TEST_PYTHON'] ??
         (cachedPython.existsSync()
@@ -48,9 +50,7 @@ void main() {
               'files': [
                 {
                   'name': 'firestore.rules',
-                  'content': File(
-                          'admin_server/docs/drafts/step112c_staging.rules.example')
-                      .readAsStringSync()
+                  'content': File(rulesPath).readAsStringSync()
                 }
               ]
             }
@@ -118,3 +118,5 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 2)));
 }
+
+void main() => runPythonNoticeTests();

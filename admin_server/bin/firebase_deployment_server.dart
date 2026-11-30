@@ -1,3 +1,4 @@
+import 'package:admin_server/deployment/production_write_policy.dart';
 import 'package:admin_server/deployment/controlled_staging.dart';
 import 'package:admin_server/deployment/controlled_notice.dart';
 import 'dart:async';
@@ -43,6 +44,7 @@ Future<void> main() async {
   try {
     final config = DeploymentConfig.load(Platform.environment);
     final scope = config.controlled;
+    final productionPolicy = config.productionPolicy;
     late http.Client scopeReader;
     final noticeUserClient = http.Client();
     clients.add(noticeUserClient);
@@ -62,6 +64,11 @@ Future<void> main() async {
       final http.Client? writer = config.writes
           ? config.local
                 ? _EmulatorClient(config.project, true)
+                : productionPolicy != null
+                ? ProductionWriterClient(
+                    await f.createRuntimeWriter(),
+                    productionPolicy,
+                  )
                 : ControlledWriterClient(await f.createRuntimeWriter(), scope!)
           : null;
       if (writer != null) clients.add(writer);
@@ -79,6 +86,7 @@ Future<void> main() async {
         emulator: config.local ? Uri.parse('http://127.0.0.1:9098') : null,
         roleCollection: config.roleCollection,
         readOnly: !config.writes,
+        productionWritePolicy: config.writes ? productionPolicy : null,
       );
       api.configuredAdminAuthMode = 'firebase';
       api.deploymentCorsOrigins = config.origins;
@@ -109,7 +117,8 @@ Future<void> main() async {
         meshReadsEnabled: true,
         localMeshHandlingEnabled: config.local,
         controlledStagingMeshHandling: scope != null,
-        requestIssueTracking: !config.production,
+        productionMeshHandlingApproved: productionPolicy != null,
+        requestIssueTracking: !config.production || productionPolicy != null,
       );
       api.sosEventService = SosEventService(
         FirestoreSosEventStore(
@@ -325,6 +334,39 @@ Future<void> main() async {
         final principal = await api.firebaseAdminAuth!.authenticate(
           r.headers.value('authorization'),
         );
+        if (productionPolicy != null) {
+          await productionPolicy.checkGate(scopeReader);
+          if (type == 'getDeploymentCapabilities') {
+            if (input.length != 1) throw const FormatException();
+            await deploymentJson(r, 200, {
+              'success': true,
+              'data': {
+                'authority': 'production-business-v1',
+                'projectId': config.project,
+                'databaseId': config.database,
+                'adminUid': principal.uid,
+                'readOnly': false,
+                'approvalId': productionPolicy.approvalId,
+                'expiresAt': productionPolicy.until.toIso8601String(),
+                'noticePublishing': false,
+                'modules': [
+                  if (config.sosWrites) 'sos',
+                  if (config.healthWrites) 'health',
+                  if (config.supplyWrites) ...['supply', 'mesh'],
+                ],
+              },
+            });
+          } else if (type == 'commitHostedNotice') {
+            throw const ProductionWriteRejected('PRODUCTION_NOTICE_DISABLED');
+          } else {
+            await productionPolicy.run(
+              principal.uid,
+              input,
+              () => dispatch(r, input),
+            );
+          }
+          return;
+        }
         if (scope == null) {
           if (type == 'getDeploymentCapabilities') {
             await deploymentJson(r, 200, {
@@ -407,6 +449,8 @@ Future<void> main() async {
           );
           await scope.run(slot, () => dispatch(r, input));
         }
+      } on ProductionWriteRejected catch (e) {
+        await deploymentJson(r, 403, {'success': false, 'code': e.code});
       } on ScopeRejected catch (e) {
         await deploymentJson(r, 403, {'success': false, 'code': e.code});
       } on FirebaseAdminException catch (e) {
@@ -452,6 +496,8 @@ Future<void> main() async {
       e is DeploymentFailure
           ? e.code
           : e is FirestoreAuthException
+          ? e.code
+          : e is ProductionWriteRejected
           ? e.code
           : 'DEPLOYMENT_STARTUP_FAILED',
     );

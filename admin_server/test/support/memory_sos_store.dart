@@ -32,7 +32,7 @@ Map<String, Object?> syntheticSos() => {
 };
 
 /// Mock only. Stages both writes and publishes neither on failure.
-class MemorySosStore implements SosEventStore {
+class MemorySosStore implements SosEventStore, SosActionReceiptReader {
   Map<String, Map<String, Object?>> documents = {};
   Future<void> _tail = Future.value();
   bool failCommit = false;
@@ -56,6 +56,18 @@ class MemorySosStore implements SosEventStore {
   Future<SosDocument?> getEvent(String eventId) async {
     await _beforeRead();
     final data = documents['sos_events/$eventId'];
+    return data == null
+        ? null
+        : SosDocument(clone(data) as Map<String, Object?>);
+  }
+
+  @override
+  Future<SosDocument?> getActionReceipt(
+    String eventId,
+    String requestId,
+  ) async {
+    await _beforeRead();
+    final data = documents['sos_events/$eventId/actions/$requestId'];
     return data == null
         ? null
         : SosDocument(clone(data) as Map<String, Object?>);

@@ -144,7 +144,7 @@ class AdminSession extends ChangeNotifier {
       _refresh = auth['refreshToken'] as String;
       _expires = now()
           .add(Duration(seconds: int.tryParse('${auth['expiresIn']}') ?? 3600));
-      if (HostedCapability.profile) {
+      if (HostedCapability.enabled) {
         final cap = await (api ?? AdminApiClient(session: this))
             .post({'type': 'getDeploymentCapabilities'});
         HostedCapability.install(
@@ -257,7 +257,7 @@ class AdminApiClient {
     final isWrite = authenticated &&
         !(('${body['type']}').startsWith('get') ||
             ('${body['type']}').startsWith('search'));
-    if (HostedCapability.profile &&
+    if (HostedCapability.enabled &&
         isWrite &&
         body['type'] != 'commitHostedNotice') {
       try {
@@ -299,6 +299,8 @@ class AdminApiClient {
             {
               'STAGING_CAPABILITY_EXPIRED',
               'STAGING_CAPABILITY_REVOKED',
+              'PRODUCTION_WRITE_REVOKED',
+              'PRODUCTION_APPROVAL_REQUIRED',
               'DEPLOYMENT_WRITES_DISABLED'
             }.contains(result['code'])) {
           HostedCapability.clear();

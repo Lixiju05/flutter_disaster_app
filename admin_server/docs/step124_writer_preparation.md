@@ -31,3 +31,7 @@
 |正式 keyId 相同但 APK 還是舊公鑰|驗簽失敗，先更新 APK；不回退信任已退役 key|
 
 本輪未部署／啟用 Writer，也未重跑這些未受修改影響的既有交易測試；新增政策仍需在完整候選 Rules 與 Emulator／受控正式授權中驗證。
+
+## 2026-12-01 進度
+
+已完成獨立正式 Policy／transaction client、Auth 接線、Hosted capability、完整 Rules 本機候選與 Emulator 驗證；尚未部署或授權任何 Writer 身分／gate。三個正式 SOS 索引已依新授權建立 READY；Handle group index 已存在。新正式公鑰已同步 Android main，APK／真機仍待驗。本文原差異表是準備時點；最新驗收與放行門檻見 step124_acceptance.md、step124_release_checklist.md。

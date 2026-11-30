@@ -17,7 +17,8 @@ class _Conflict implements Exception {
 /// Explicitly injected server-authenticated client; never discovers reader ADC.
 /// Production uses HTTPS. Emulator transport is only permitted for demo projects
 /// on loopback and is never selected through global Firebase configuration.
-class FirestoreSosEventStore implements SosEventStore, SosStatisticsStore {
+class FirestoreSosEventStore
+    implements SosEventStore, SosStatisticsStore, SosActionReceiptReader {
   final String projectId;
   final String databaseId;
   final http.Client client;
@@ -391,6 +392,24 @@ class FirestoreSosEventStore implements SosEventStore, SosStatisticsStore {
       'GET',
       name(path),
       query: {'mask.fieldPaths': eventFields},
+      missingAllowed: true,
+    );
+    return raw == null ? null : _readDocument(raw, path);
+  }
+
+  @override
+  Future<SosDocument?> getActionReceipt(
+    String eventId,
+    String requestId,
+  ) async {
+    if (!validSosId(eventId) || !validSosId(requestId)) {
+      throw const SosException(400, 'SOS_INVALID_ARGUMENT');
+    }
+    final path = 'sos_events/$eventId/actions/$requestId';
+    final raw = await _request(
+      'GET',
+      name(path),
+      query: {'mask.fieldPaths': actionFields},
       missingAllowed: true,
     );
     return raw == null ? null : _readDocument(raw, path);

@@ -11,3 +11,12 @@
 保持 Draft；head integration/firestore-health-sos-readonly-20261117，base main；不 Merge。既有本機 artifacts 不納入本次新提交。
 
 Production Reader 已發布 https://bitchat-android-disaster-app.web.app ，25 項限定公開入口檢查通過；業務 Writer／公告停用，合法管理員登入八頁待本人補驗。三種正式 SOS 篩選實際缺索引，未擅自建立，仍列 Reader 功能缺口。詳見 step123b_acceptance.md；不將此視為全面正式／手機驗收通過。
+
+
+## STEP12.3收尾／12.4本機準備更新
+
+Production Reader 新網址 https://hucares-admin.web.app，原站保留。核准的3個SOS索引全部READY；實際3種查詢HTTP200但0筆，不宣稱資料覆蓋。Reader CORS-only revision00003-h4m沿用既有Linux image，Writer與公告仍關閉。使用者回報登入成功，八頁與CWA讀取保留人工待驗。
+
+本機新增固定專案／資料庫、獨立business runtime與Writer、最長7日授權與transaction gate、操作及欄位allowlist、版本／稽核／冪等保護。修正admins僅唯讀造成的啟動缺口，僅經正式Policy的業務權限可用，公告仍排除。Rules候選保護inventoryQty、實收後取消／刪除、wire／record配對及取代鎖；未部署Rules、Writer IAM或gate。
+
+238項後端／Auth／交易，21項Flutter／Rules／Python-Dart，8項正式能力模式通過；修改檔analyze無error/warning，既有30/42 info保留。通訊組main fa03aea已同步新公鑰，APK／BLE／公告真機仍待驗；Python CLI取代鎖尚需同步，不能宣稱已完整相容。保留Draft，不Merge、不改main。

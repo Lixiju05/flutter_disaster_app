@@ -1,3 +1,4 @@
+import 'production_write_policy.dart';
 import 'controlled_staging.dart';
 import 'dart:io';
 
@@ -27,6 +28,10 @@ class DeploymentConfig {
   late final ControlledStaging? controlled =
       environment['DEPLOYMENT_CONTROLLED_STAGING'] == 'true'
       ? ControlledStaging.load(environment)
+      : null;
+  late final ProductionWritePolicy? productionPolicy =
+      environment['DEPLOYMENT_PRODUCTION_WRITER'] == 'true'
+      ? ProductionWritePolicy.load(environment)
       : null;
   bool get local => mode == DeploymentMode.emulator;
   bool get production =>
@@ -202,8 +207,20 @@ class DeploymentConfig {
         reject('DEPLOYMENT_CONTROLLED_IDENTITY_REJECTED');
       }
     }
+    final approvedProduction = flag('DEPLOYMENT_PRODUCTION_WRITER');
+    if (approvedProduction) {
+      if (!production || !container || credential != 'metadata' || controlled) {
+        reject('DEPLOYMENT_PRODUCTION_POLICY_REJECTED');
+      }
+      try {
+        ProductionWritePolicy.load(e);
+      } on ProductionWriteRejected {
+        reject('DEPLOYMENT_PRODUCTION_POLICY_REJECTED');
+      }
+    }
     if (!local &&
         !controlled &&
+        !approvedProduction &&
         (flag('DEPLOYMENT_WRITER_ENABLED') ||
             sos ||
             health ||

@@ -8,3 +8,5 @@
 - 舊 CWA 回覆刪除屬持有人人工聲明，使用者接受未獨立驗證失效的風險；沒有試用舊碼。歷史敏感 blob 已在遠端、不因本輪 source commit 消失。
 - Git 僅提交本輪明確 allowlist 的程式、測試與文件；127 個既有 untracked artifacts 不加入，既有 checkpoint／備份／服務保留。遠端 integration 必須仍為 6f4f4ae33cb4bb69de3a70ae80165ced34226ae0，且為本地祖先才允許 fast-forward Push；Draft PR #3，base main 不變。
 - 本輪 targeted Flutter 18 項通過（含新增公鑰 3 項及合成 Python/Dart 向量）；Rules 整合檔未啟用專用環境，不將它列為新 Rules 雲端或 Emulator 驗收。後端 targeted 38 項通過；修改來源 analyze 無 error／warning，既有 style info 保留。部署結果另記本輪驗收收據。891／193 完整回歸沿用既有證據，非本輪重跑。
+
+2026-12-01紀錄更正：上輪18項Flutter實際包含Rules Emulator案例及26個內部檢查，並非未註冊。最新正式Reader、索引、238/21/8 scoped驗證及未啟用Writer狀態見step124_acceptance.md；舊歷史憑證殘餘風險記錄保留。

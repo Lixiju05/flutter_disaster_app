@@ -1,3 +1,4 @@
+import '../../deployment/production_write_policy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -47,6 +48,7 @@ class FirebaseAdminAuth {
     'notifications.send',
     'notifications.broadcast',
   };
+  final ProductionWritePolicy? productionWritePolicy;
   final bool singleCenterAdmins;
   final bool readOnly;
   final String roleCollection;
@@ -62,6 +64,7 @@ class FirebaseAdminAuth {
   int _keysMaxAge = 0;
 
   FirebaseAdminAuth({
+    this.productionWritePolicy,
     this.singleCenterAdmins = true,
     this.readOnly = false,
     this.roleCollection = 'admin_roles',
@@ -75,7 +78,15 @@ class FirebaseAdminAuth {
     this.timeout = const Duration(seconds: 10),
   }) : clock = clock ?? DateTime.now {
     if ((!{'admin_roles', 'admins'}.contains(roleCollection)) ||
-        (roleCollection == 'admins' && !readOnly) ||
+        (roleCollection == 'admins' &&
+            !readOnly &&
+            productionWritePolicy == null) ||
+        (productionWritePolicy != null &&
+            (project != ProductionWritePolicy.project ||
+                database != '(default)' ||
+                roleCollection != 'admins' ||
+                readOnly ||
+                emulator != null)) ||
         !RegExp(r'^[a-z][a-z0-9-]{4,28}[a-z0-9]$').hasMatch(project) ||
         (database != '(default)' &&
             !RegExp(r'^[a-z][a-z0-9-]{2,61}[a-z0-9]$').hasMatch(database)) ||
@@ -85,6 +96,7 @@ class FirebaseAdminAuth {
                 emulator.toString() != 'http://127.0.0.1:9098'))) {
       throw const FirebaseAdminException(503, 'ADMIN_AUTH_CONFIGURATION');
     }
+    productionWritePolicy?.active();
   }
 
   Future<Map<String, dynamic>> _request(
@@ -294,6 +306,7 @@ class FirebaseAdminAuth {
         'FIREBASE_ACCOUNT_DISABLED_OR_REVOKED',
       );
     }
+    productionWritePolicy?.active();
     final path =
         'projects/$project/databases/$database/documents/$roleCollection/$uid';
     final document = await roles.get(
@@ -327,6 +340,10 @@ class FirebaseAdminAuth {
         Set.unmodifiable(
           readOnly
               ? permissions.where((p) => p.endsWith('.read'))
+              : productionWritePolicy != null
+              ? permissions.where(
+                  (p) => !p.startsWith('notifications.') || p.endsWith('.read'),
+                )
               : permissions,
         ),
         true,

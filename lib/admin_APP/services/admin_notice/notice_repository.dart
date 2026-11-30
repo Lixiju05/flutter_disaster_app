@@ -88,8 +88,11 @@ class NoticeRepository {
               1: '10f835a2f82b877a2c1c705ef3c71d3640a40b4e39f6ca4197c17eaefb05a176'
             };
   String get uid => uidProvider?.call() ?? AdminSession.instance.uid ?? '';
-  // Staging-only internal metadata; V1 wire and peer record fields stay unchanged.
-  bool get guardedReplacements => ApiConfig.staging;
+  // Replacement metadata for guarded environments; V1 wire remains unchanged.
+  bool get guardedReplacements =>
+      ApiConfig.staging ||
+      HostedAdminConfig.enabled &&
+          HostedAdminConfig.mode == 'production-readwrite';
   String replacementPath(String id) =>
       '/admin_notice_records/$id/replacements/current';
   Future<void> authorize() async {

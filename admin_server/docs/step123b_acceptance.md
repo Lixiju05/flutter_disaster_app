@@ -33,7 +33,7 @@
 
 ## 本機測試及保護
 
-- 本輪 Flutter 18 通過、0 failure、0 skipped；包含 3 個新正式信任／測試隔離案例及 Python/Dart V1 合成 vectors。Rules 整合檔未開專用環境而未註冊案例，不將它計作新 Rules 驗證。
+- 本輪 Flutter 18 通過、0 failure、0 skipped；包含 3 個新正式信任／測試隔離案例及 Python/Dart V1 合成 vectors。更正原紀錄：實際包含一項 Rules Emulator 案例、內部26個檢查（STEP112C_RULES_CHECKS=26）；不是正式 Rules 部署。
 - 後端 targeted 38 通過、0 failure；來源 analyze 無 error／warning，保留既有 8＋32 個 style info，新測試無問題；format／git diff --check 通過。初始 SDK 沙箱權限／錯誤 CLI 參數已更正，不當作執行過的測試。
 - Production Web release 建置成功；既有 PWA-strategy deprecated 提示及 Wasm 建議保留，未為 lint 重構。原 891 後端／193 Flutter 完整結果沿用，沒有再跑整套。
 - 本輪 9 檔外部增量備份：%USERPROFILE%\HuCARES_Backups\step122_incremental_20261130_225553_d082781c，SHA256／獨立還原及來源比對通過；manifest SHA256 4959958636195467586a31a5db82dd2a9c02998a8fa84c5c54630df54c252889。後續驗收文件另以小量增量備份補上，不重建 931 檔備份。
@@ -49,3 +49,7 @@
 明日由本人以正式管理員登入 Reader；通訊組提供含新 keyId 0x01／公鑰的實際 APK commit／checksum、三台 Reporter／Relay／Gateway、正確正式 project/database、BLE／附近裝置／通知權限與可控情境。完成線上／斷網／多跳及公告收件／解密／更正撤回／回條驗收須另有正式發送授權；未驗項保持待人工。
 
 費用：一次 Build、一次 Hosting release、兩個 Reader revision、1 Registry／來源桶／Secret／預算、2 SA；儲存／Run 請求／Logging／Firestore／網路可能計費，試用抵免不等於零費用保證。未升級帳戶、未變更正式資料／Rules／索引、未發公告。技術部署完成但合法登入／八頁及索引仍未完整驗收，不能宣稱全部 Production 驗收通過。
+
+## 2026-12-01 接續更新
+
+使用者回報一般 Chrome 正式登入成功；八頁與 CWA 實際讀取依本人決定保留人工待驗，不再開專用視窗或讀取登入憑證。已核准三個 SOS 索引現均 READY，查詢 HTTP200／0筆，不是有資料覆蓋；Handle group index 已存在。新增 https://hucares-admin.web.app ，原站保留，CORS-only revision 00003-h4m 沿用同 Reader image。完整最新結果與本機 Writer 未啟用狀態見 step124_acceptance.md；上文缺索引／未獲登入回覆描述屬原驗收時點。

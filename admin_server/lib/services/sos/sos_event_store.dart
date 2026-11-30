@@ -56,3 +56,9 @@ abstract interface class SosEventStore {
 abstract interface class SosStatisticsStore {
   Future<Map<String, int>> countEvents(String readTime);
 }
+
+/// Optional exact read for resolving an already committed idempotent operation.
+/// Implementations without this capability retain the bounded retry error.
+abstract interface class SosActionReceiptReader {
+  Future<SosDocument?> getActionReceipt(String eventId, String requestId);
+}
