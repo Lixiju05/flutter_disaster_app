@@ -10,6 +10,10 @@ const candidate = 'admin_server/docs/drafts/step124_production.rules.candidate';
 void main() {
   peer.runNoticeRulesTests(rulesPath: candidate);
   python.runPythonNoticeTests(rulesPath: candidate);
+  runSupplyRulesTests();
+}
+
+void runSupplyRulesTests({String rulesPath = candidate}) {
   test('candidate Rules protect stock and cancel/delete after physical receipt',
       () async {
     HttpOverrides.global = null;
@@ -27,7 +31,7 @@ void main() {
               'files': [
                 {
                   'name': 'firestore.rules',
-                  'content': File(candidate).readAsStringSync()
+                  'content': File(rulesPath).readAsStringSync()
                 }
               ]
             }

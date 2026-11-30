@@ -1,0 +1,48 @@
+{
+  "dateTaipei": "2026-12-01",
+  "base": "94f7c47567f2d2a28029042074ab9252dcd9b02a",
+  "files": [
+    "admin_server/docs/drafts/step125_business.rules.candidate",
+    "admin_server/docs/step121_pull_request_draft.md",
+    "admin_server/docs/step124_release_checklist.md",
+    "admin_server/docs/step125_acceptance.md",
+    "admin_server/docs/step125_change_inventory.json",
+    "admin_server/docs/step125_device_test_plan.md",
+    "admin_server/docs/step125_release_changes.md",
+    "admin_server/docs/step125_ui_followups.md",
+    "admin_server/lib/deployment/production_write_policy.dart",
+    "admin_server/test/production_write_policy_test.dart",
+    "test/step124_production_rules_test.dart",
+    "test/step125_rules_resident_compatibility_test.dart"
+  ],
+  "backup": "C:\\Users\\User\\HuCARES_Backups\\step125_incremental_20261201_022906_e73ad7bc",
+  "cloudChanges": {
+    "builds": 2,
+    "zeroTrafficReaderCandidates": 2,
+    "mainReaderRevision": "hucares-admin-production-00003-h4m",
+    "latestCandidate": "hucares-admin-production-step125-ready",
+    "iamChanges": 0,
+    "rulesDeployments": 0,
+    "hostingDeployments": 0,
+    "businessWrites": 0,
+    "noticesPublished": 0
+  },
+  "tests": {
+    "backend": 51,
+    "flutter": 19,
+    "finalCandidateHttps": 22,
+    "failed": 0,
+    "skipped": 0
+  },
+  "remaining": [
+    "business Writer IAM/gate/Rules/traffic approval",
+    "Hosted production Notice path remains disabled",
+    "Python replacement-lock adoption",
+    "APK/BLE device evidence",
+    "remaining manual eight-page/CWA checks",
+    "Email for demo admin",
+    "partial-issued cancellation policy"
+  ],
+  "sourceOnlyRules": "drafts/step125_business.rules.candidate",
+  "privateKeyAccessed": false
+}

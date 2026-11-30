@@ -20,3 +20,12 @@ Production Reader 新網址 https://hucares-admin.web.app，原站保留。核�
 本機新增固定專案／資料庫、獨立business runtime與Writer、最長7日授權與transaction gate、操作及欄位allowlist、版本／稽核／冪等保護。修正admins僅唯讀造成的啟動缺口，僅經正式Policy的業務權限可用，公告仍排除。Rules候選保護inventoryQty、實收後取消／刪除、wire／record配對及取代鎖；未部署Rules、Writer IAM或gate。
 
 238項後端／Auth／交易，21項Flutter／Rules／Python-Dart，8項正式能力模式通過；修改檔analyze無error/warning，既有30/42 info保留。通訊組main fa03aea已同步新公鑰，APK／BLE／公告真機仍待驗；Python CLI取代鎖尚需同步，不能宣稱已完整相容。保留Draft，不Merge、不改main。
+
+
+## STEP12.5部署準備（正式仍Reader）
+
+修正候選business runtime帳號ID超過IAM30字元上限，改hucares-prod-business-runtime並補回歸。新增可先放行業務、保留原公告Rules的business-only候選；正式Rules未部署、Writer IAM/gate未建立。UI-01～04及極大申請數量只記錄，不改UI或既有資料。
+
+51項後端、19項Flutter/Rules通過；兩份Rules各26個居民／互助／Gateway內部檢查，公告/Python-Dart並行沿用回歸。最後Linux Build成功，零流量候選hucares-admin-production-step125-ready有22項限定HTTPS安全檢查通過；主站100%仍00003-h4m，Hosting未重發。兩次建置中的第一份由名稱修正後映像取代，成本與保留紀錄已揭露，不Cleanup。
+
+遠端Android main仍fa03aea，公鑰一致；APK/BLE真機待驗。Hosted正式公告目前仍刻意拒絕，需要獨立發布接線／放行；舊PythonCLI取代鎖尚需同步，不能只開旗標或以SA繞過。step125_acceptance／release_changes／device_test_plan列明分階段放行與今晚流程。Draft保持，不Merge。

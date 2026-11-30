@@ -2,7 +2,7 @@
 
 ## 獨立業務服務，而非替現有 Reader 升權
 
-未建立的候選身分：hucares-production-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com、hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com。保留現行 hucares-production-runtime 只代入 Reader；不得讓它取得 Writer TokenCreator。另建受控私有業務候選服務，初始 min0/max1；經安全驗收後才另核准公開入口及 Hosting rewrite。
+未建立的候選身分：hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com、hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com。保留現行 hucares-production-runtime 只代入 Reader；不得讓它取得 Writer TokenCreator。另建受控私有業務候選服務，初始 min0/max1；經安全驗收後才另核准公開入口及 Hosting rewrite。
 
 Writer 候選最小權限：datastore.databases.get、datastore.entities.get/list/create/update，不含 delete、角色管理、Rules／索引管理或 Auth 管理；IAM 無逐集合／逐欄位保證，需隔離服務、後端 allowlist、審計。新 business runtime 僅在指定 Reader／Writer SA 取得代入權，不授予 Owner／Editor。這些是候選，不是本輪執行指令或已建立權限。
 

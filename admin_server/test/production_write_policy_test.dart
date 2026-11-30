@@ -149,6 +149,16 @@ Future<int> exercise({
 }
 
 void main() {
+  test('fixed runtime and writer names satisfy IAM account ID constraints', () {
+    for (final email in [
+      ProductionWritePolicy.runtime,
+      ProductionWritePolicy.writer,
+    ]) {
+      final id = email.split('@').first;
+      expect(id.length, inInclusiveRange(6, 30));
+      expect(RegExp(r'^[a-z][-a-z0-9]*[a-z0-9]$').hasMatch(id), true);
+    }
+  });
   test(
     'safe independent inventory commit has gate/read proof/audit',
     () async => expect(await exercise(), 1),
