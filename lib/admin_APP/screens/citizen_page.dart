@@ -1,3 +1,5 @@
+import '../../core/models/mesh_report.dart';
+import '../widgets/mesh_reports_panel.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/admin_list_style.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +20,8 @@ class CitizenPage extends StatefulWidget {
 
 class _CitizenPageState extends State<CitizenPage> {
   final rows = <Map<String, dynamic>>[];
-  String? next, error;
+  String? next, error, meshNext, meshError;
+  List<MeshReport> meshRows = [];
   bool loading = false;
   String query = '';
   @override
@@ -35,6 +38,22 @@ class _CitizenPageState extends State<CitizenPage> {
         'type': 'getRescueUsers',
         if (more && next != null) 'pageToken': next
       });
+      try {
+        final m = await AdminApiClient.shared.post({
+          'type': 'getMeshReports',
+          'limit': 25,
+          if (more && meshNext != null) 'pageToken': meshNext
+        });
+        meshRows = mergeMeshReports(
+            more ? meshRows : [],
+            (m['data'] as List)
+                .map((v) => MeshReport(Map<String, dynamic>.from(v)))
+                .toList());
+        meshNext = m['nextPageToken'];
+        meshError = null;
+      } catch (e) {
+        meshError = '$e';
+      }
       if (!mounted) return;
       setState(() {
         if (!more) rows.clear();
@@ -153,15 +172,32 @@ class _CitizenPageState extends State<CitizenPage> {
         const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: Text('僅列有回報或申請紀錄的用戶；註冊不等於受災，回報位置不代表即時位置。')),
+        if (meshError != null)
+          Text('離線回報讀取失敗：$meshError',
+              style: const TextStyle(color: Colors.red)),
         if (error != null)
           Padding(
               padding: const EdgeInsets.all(12),
               child: Text(error!, style: const TextStyle(color: Colors.red))),
         if (loading) const LinearProgressIndicator(),
         Expanded(
-            child: rows.isEmpty && !loading
+            child: rows.isEmpty && meshRows.isEmpty && !loading
                 ? const Center(child: Text('目前沒有可確認的救難紀錄'))
                 : ListView(padding: const EdgeInsets.all(16), children: [
+                    for (final r in meshRows.where((r) =>
+                        r.verified &&
+                        r.data['requiresAssistance'] == true &&
+                        (query.isEmpty ||
+                            r.handle.contains(query) ||
+                            r.displayName.contains(query))))
+                      ListTile(
+                          leading: UserAvatar(name: r.displayName, index: 0),
+                          title: Text(r.displayName),
+                          subtitle: Text(
+                              '離線中繼・回報代號 ${r.handle}\n${r.data['status'] ?? '未知'}・${r.sos ? 'SOS求救' : '健康協助需求'}'),
+                          trailing: AdminListAction('詳情',
+                              onPressed: () => showMeshDetail(context, r)),
+                          onTap: () => showMeshDetail(context, r)),
                     for (final r in rows.where((r) =>
                         query.isEmpty ||
                         '${r['name']} ${r['uid']}'.contains(query)))
@@ -212,7 +248,7 @@ class _CitizenPageState extends State<CitizenPage> {
                                   onPressed: () => detail(r)),
                               onTap: () => detail(r)))
                   ])),
-        if (next != null)
+        if (next != null || meshNext != null)
           TextButton(
               onPressed: loading ? null : () => load(more: true),
               child: const Text('載入更多紀錄')),

@@ -107,3 +107,11 @@ oauth-token*.json
 # STEP98: retain local reviewed binaries, exclude from new checkpoints
 /admin_server/cert.zip
 /admin_server/data/admin.db.example
+
+# STEP121: local acceptance artifacts remain available in external backups.
+/admin_server/docs/screenshots/
+/admin_server/docs/evidence/
+*.dpapi.xml
+*.credential.clixml
+*.private-key.json
+*.private_key.json

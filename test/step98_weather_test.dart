@@ -55,4 +55,139 @@ void main() {
     AdminApiClient.shared = old;
     AdminApiSession.token = null;
   });
+  for (final uppercase in [true, false]) {
+    test(
+        'cyclone analysis parses official casing $uppercase without claiming active warning',
+        () async {
+      final old = AdminApiClient.shared;
+      AdminApiSession.token = 'synthetic';
+      final fixes = [
+        {uppercase ? 'DateTime' : 'fixTime': '2026-11-11T14:00:00+08:00'},
+        {uppercase ? 'DateTime' : 'fixTime': '2026-11-10T08:00:00+08:00'},
+      ];
+      AdminApiClient.shared = AdminApiClient(
+          client: MockClient((r) async => http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'records': {
+                    uppercase ? 'TropicalCyclones' : 'tropicalCyclones': {
+                      uppercase ? 'TropicalCyclone' : 'tropicalCyclone': [
+                        {
+                          uppercase ? 'CwaTyphoonName' : 'cwaTyphoonName':
+                              '合成氣旋',
+                          uppercase ? 'AnalysisData' : 'analysisData': {
+                            uppercase ? 'Fix' : 'fix': fixes
+                          },
+                          'ForecastData': {
+                            'Fix': [
+                              {'DateTime': '2026-11-15T00:00:00+08:00'}
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }),
+              200,
+              headers: {'content-type': 'application/json'})));
+      try {
+        final alerts = await WeatherService.fetchTyphoons();
+        expect(alerts, hasLength(1));
+        expect(alerts.single.time.toUtc(), DateTime.utc(2026, 11, 11, 6));
+        expect(alerts.single.title, '合成氣旋 熱帶氣旋資料');
+        expect(alerts.single.severity, '資料');
+        expect(alerts.single.description, contains('不等同已發布颱風警報'));
+      } finally {
+        AdminApiClient.shared = old;
+        AdminApiSession.token = null;
+      }
+    });
+  }
+  test(
+      'cyclone missing analysis time surfaces error rather than false empty success',
+      () async {
+    final old = AdminApiClient.shared;
+    AdminApiSession.token = 'synthetic';
+    AdminApiClient.shared = AdminApiClient(
+        client: MockClient((_) async => http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'records': {
+                  'TropicalCyclones': {
+                    'TropicalCyclone': [
+                      {'CwaTyphoonName': '合成氣旋'}
+                    ]
+                  }
+                }
+              }
+            }),
+            200,
+            headers: {'content-type': 'application/json'})));
+    try {
+      await expectLater(WeatherService.fetchTyphoons(), throwsFormatException);
+    } finally {
+      AdminApiClient.shared = old;
+      AdminApiSession.token = null;
+    }
+  });
+  test(
+      'unqualified CWA earthquake and warning times use Taiwan rather than browser locale',
+      () async {
+    final old = AdminApiClient.shared;
+    AdminApiSession.token = 'synthetic';
+    AdminApiClient.shared = AdminApiClient(client: MockClient((r) async {
+      final dataset = jsonDecode(r.body)['dataset'];
+      return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'records': dataset == 'E-A0015-001'
+                  ? {
+                      'Earthquake': [
+                        {
+                          'EarthquakeInfo': {
+                            'OriginTime': '2026-11-29 16:25:00',
+                            'EarthquakeMagnitude': {'MagnitudeValue': 4.0}
+                          }
+                        }
+                      ]
+                    }
+                  : {
+                      'location': [
+                        {
+                          'locationName': '合成地區',
+                          'hazardConditions': {
+                            'hazards': [
+                              {
+                                'info': {
+                                  'phenomena': '大雨',
+                                  'significance': '特報'
+                                },
+                                'validTime': {
+                                  'startTime': '2026-11-29 16:25:00'
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+            }
+          }),
+          200,
+          headers: {'content-type': 'application/json'});
+    }));
+    try {
+      expect((await WeatherService.fetchEarthquakes()).single.time,
+          DateTime.utc(2026, 11, 29, 8, 25));
+      expect((await WeatherService.fetchHeavyRain()).single.time,
+          DateTime.utc(2026, 11, 29, 8, 25));
+    } finally {
+      AdminApiClient.shared = old;
+      AdminApiSession.token = null;
+    }
+  });
 }

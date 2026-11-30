@@ -1,3 +1,4 @@
+import '../../core/api_config.dart';
 import 'package:flutter/material.dart';
 
 /// Shared emergency-list actions, also used by health and supply lists.
@@ -11,31 +12,43 @@ class AdminListAction extends StatelessWidget {
       required this.onPressed,
       this.color = const Color(0xFF2563EB),
       this.filled = false});
+  bool get _writes => ['開始', '完成', '出庫', '收貨', '新增', '補貨', '刪除', '編輯', '取消申請']
+      .any(label.contains);
   @override
-  Widget build(BuildContext context) => Semantics(
-      button: true,
-      enabled: onPressed != null,
-      child: Opacity(
-          opacity: onPressed == null ? .45 : 1,
-          child: Material(
-              color: filled ? color : Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              child: InkWell(
-                  onTap: onPressed,
+  Widget build(BuildContext context) => Tooltip(
+      message: ApiConfig.businessWritesDisabled && _writes
+          ? '目前環境為唯讀，無法變更資料'
+          : onPressed == null
+              ? '目前狀態不允許此操作'
+              : label,
+      child: Semantics(
+          button: true,
+          enabled: onPressed != null &&
+              !(ApiConfig.businessWritesDisabled && _writes),
+          child: Opacity(
+              opacity: onPressed == null ||
+                      (ApiConfig.businessWritesDisabled && _writes)
+                  ? .45
+                  : 1,
+              child: Material(
+                  color: filled ? color : Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 14, vertical: filled ? 8 : 7),
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: filled
-                              ? null
-                              : Border.all(color: color.withValues(alpha: .4))),
-                      child: Text(label,
-                          style: TextStyle(
-                              color: filled ? Colors.white : color,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700)))))));
+                  child: InkWell(
+                      onTap: ApiConfig.businessWritesDisabled && _writes
+                          ? null
+                          : onPressed,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 14, vertical: filled ? 8 : 7),
+                          decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              border: filled
+                                  ? null
+                                  : Border.all(
+                                      color: color.withValues(alpha: .4))),
+                          child: Text(label,
+                              style: TextStyle(color: filled ? Colors.white : color, fontSize: 14, fontWeight: FontWeight.w700))))))));
 }
 
 class AdminStatusTag extends StatelessWidget {

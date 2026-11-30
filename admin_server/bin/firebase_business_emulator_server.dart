@@ -32,6 +32,12 @@ Future<void> main() async {
     exitCode = 64;
     return;
   }
+  final port = int.tryParse(env['LOCAL_EMULATOR_HTTP_PORT'] ?? '8086');
+  if (!{8086, 8089}.contains(port)) {
+    stderr.writeln('EMULATOR_PORT_REJECTED');
+    exitCode = 64;
+    return;
+  }
   HttpServer? server;
   try {
     await backend.initializeFirebaseBusinessServices(env);
@@ -42,13 +48,13 @@ Future<void> main() async {
             env['FIREBASE_DATABASE_ID'] == 'puli-demo'
         ? '南投縣埔里鎮'
         : null;
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 8086);
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, port!);
     final signal = ProcessSignal.sigint.watch().listen((_) {
       server?.close(force: true);
     });
     try {
       stdout.writeln(
-        'READY emulator-only http://127.0.0.1:8086 sqlite=not_initialized',
+        'READY emulator-only http://127.0.0.1:$port sqlite=not_initialized',
       );
       await backend.serveRequests(
         server,

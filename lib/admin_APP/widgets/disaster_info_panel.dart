@@ -1,3 +1,5 @@
+import '../../core/models/mesh_report.dart';
+import 'mesh_reports_panel.dart';
 import 'package:flutter/material.dart';
 import '../../core/models/cloud_admin_models.dart';
 import '../../core/taiwan_time.dart';
@@ -6,6 +8,7 @@ import 'health_assistance.dart';
 import 'admin_list_style.dart';
 
 class DisasterInfoPanel extends StatefulWidget {
+  final MeshReport? mesh;
   final List<SosCase> events;
   final Map<String, dynamic>? dashboard, health, shelter;
   final SosCase? selected;
@@ -18,6 +21,7 @@ class DisasterInfoPanel extends StatefulWidget {
       required this.dashboard,
       this.health,
       this.shelter,
+      this.mesh,
       this.selected,
       required this.onSelect,
       required this.onViewAll,
@@ -80,87 +84,90 @@ class _DisasterInfoPanelState extends State<DisasterInfoPanel>
   Widget list(List<Widget> children) => ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 110, 12), children: children);
   @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Padding(
-            padding: EdgeInsets.fromLTRB(14, 10, 14, 0),
-            child: Text('災情資訊',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17))),
-        if (widget.selected != null ||
-            widget.health != null ||
-            widget.shelter != null)
-          TextButton(
-              onPressed: () {
-                widget.onReset?.call();
-                tabs.animateTo(0);
-              },
-              child: const Text('返回全部災情資訊')),
-        TabBar(controller: tabs, labelPadding: EdgeInsets.zero, tabs: const [
-          Tab(text: '緊急事件'),
-          Tab(text: '健康狀況'),
-          Tab(text: '待處理')
-        ]),
-        Expanded(
-            child: TabBarView(controller: tabs, children: [
-          list([
-            if (widget.shelter != null)
-              card('${widget.shelter!['name'] ?? '避難場所'}', [
-                Text('${widget.shelter!['address'] ?? '地址未提供'}'),
-                const Text('開放狀態未確認')
-              ]),
-            if (widget.selected != null) ...[
-              card(widget.selected!.userName, [
-                AdminStatusTag(sosHandlingLabel(widget.selected!.displayStatus),
-                    status: widget.selected!.displayStatus),
-                Text(
-                    '求救狀態：${sosResidentLabel(widget.selected!.residentState)}'),
-                Text('回報：${taiwanTime(widget.selected!.sentAt)}'),
-                Text(
-                    '回報位置：${widget.selected!.hasCoordinates ? '${widget.selected!.lat}, ${widget.selected!.lng}' : '未知'}'),
-                Text(widget.selected!.description ?? '內容未提供'),
+  Widget build(BuildContext context) => widget.mesh != null
+      ? MeshSelectionCard(report: widget.mesh!, onClose: widget.onReset)
+      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Padding(
+              padding: EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: Text('災情資訊',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17))),
+          if (widget.selected != null ||
+              widget.health != null ||
+              widget.shelter != null)
+            TextButton(
+                onPressed: () {
+                  widget.onReset?.call();
+                  tabs.animateTo(0);
+                },
+                child: const Text('返回全部災情資訊')),
+          TabBar(controller: tabs, labelPadding: EdgeInsets.zero, tabs: const [
+            Tab(text: '緊急事件'),
+            Tab(text: '健康狀況'),
+            Tab(text: '待處理')
+          ]),
+          Expanded(
+              child: TabBarView(controller: tabs, children: [
+            list([
+              if (widget.shelter != null)
+                card('${widget.shelter!['name'] ?? '避難場所'}', [
+                  Text('${widget.shelter!['address'] ?? '地址未提供'}'),
+                  const Text('開放狀態未確認')
+                ]),
+              if (widget.selected != null) ...[
+                card(widget.selected!.userName, [
+                  AdminStatusTag(
+                      sosHandlingLabel(widget.selected!.displayStatus),
+                      status: widget.selected!.displayStatus),
+                  Text(
+                      '求救狀態：${sosResidentLabel(widget.selected!.residentState)}'),
+                  Text('回報：${taiwanTime(widget.selected!.sentAt)}'),
+                  Text(
+                      '回報位置：${widget.selected!.hasCoordinates ? '${widget.selected!.lat}, ${widget.selected!.lng}' : '未知'}'),
+                  Text(widget.selected!.description ?? '內容未提供'),
+                  TextButton(
+                      onPressed: widget.onViewAll,
+                      child: const Text('前往緊急事件詳情與處理'))
+                ]),
+                if (widget.health != null &&
+                    widget.health!['uid'] == widget.selected!.userId)
+                  healthCard(),
+              ] else ...[
+                for (final e in widget.events)
+                  ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${e.userName}・${e.sourceLabel}'),
+                      subtitle: AdminStatusTag(
+                          sosHandlingLabel(e.displayStatus),
+                          status: e.displayStatus),
+                      onTap: () => widget.onSelect(e)),
                 TextButton(
                     onPressed: widget.onViewAll,
-                    child: const Text('前往緊急事件詳情與處理'))
-              ]),
-              if (widget.health != null &&
-                  widget.health!['uid'] == widget.selected!.userId)
-                healthCard(),
-            ] else ...[
-              for (final e in widget.events)
-                ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(e.userName),
-                    subtitle: AdminStatusTag(sosHandlingLabel(e.displayStatus),
-                        status: e.displayStatus),
-                    onTap: () => widget.onSelect(e)),
-              TextButton(
-                  onPressed: widget.onViewAll,
-                  child: const Text('前往緊急事件詳情與處理')),
-            ],
-          ]),
-          list([
-            if (widget.health != null)
-              healthCard()
-            else
-              const Text('點選醫療十字標記，查看用戶資訊及協助進度。')
-          ]),
-          list([
-            Text(
-                'SOS 待救援：${widget.dashboard?['activeCounts']?['pending'] ?? '未確認'}'),
-            Text(
-                'SOS 處理中：${widget.dashboard?['activeCounts']?['processing'] ?? '未確認'}'),
-            Text(
-                '待處理物資申請：${communityMetric(widget.dashboard, 'pendingSupplyRequests')}'),
-            Text(
-                '待確認收貨：${communityMetric(widget.dashboard, 'pendingPledgeReceipts')}'),
-            Text(
-                '更新時間：${taiwanTime(widget.dashboard?['overview']?['readTime'])}'),
-            if ((widget.dashboard?['overview']?['errors'] as Map?)
-                    ?.isNotEmpty ==
-                true)
-              const Text('部分統計讀取失敗，請重新整理。',
-                  style: TextStyle(color: Colors.red)),
-          ])
-        ]))
-      ]);
+                    child: const Text('前往緊急事件詳情與處理')),
+              ],
+            ]),
+            list([
+              if (widget.health != null)
+                healthCard()
+              else
+                const Text('點選醫療十字標記，查看用戶資訊及協助進度。')
+            ]),
+            list([
+              Text(
+                  'SOS 待救援：${widget.dashboard?['activeCounts']?['pending'] ?? '未確認'}'),
+              Text(
+                  'SOS 處理中：${widget.dashboard?['activeCounts']?['processing'] ?? '未確認'}'),
+              Text(
+                  '待處理物資申請：${communityMetric(widget.dashboard, 'pendingSupplyRequests')}'),
+              Text(
+                  '待確認收貨：${communityMetric(widget.dashboard, 'pendingPledgeReceipts')}'),
+              Text(
+                  '更新時間：${taiwanTime(widget.dashboard?['overview']?['readTime'])}'),
+              if ((widget.dashboard?['overview']?['errors'] as Map?)
+                      ?.isNotEmpty ==
+                  true)
+                const Text('部分統計讀取失敗，請重新整理。',
+                    style: TextStyle(color: Colors.red)),
+            ])
+          ]))
+        ]);
 }

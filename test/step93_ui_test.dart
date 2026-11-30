@@ -118,6 +118,7 @@ void main() {
               'mutualAid': {
                 'taskStatus': 'accepted',
                 'helperUid': 'synthetic-helper',
+                'helperIdentifierType': 'firebase_uid',
                 'source': 'health_reports'
               }
             };

@@ -1,3 +1,4 @@
+import '../../core/api_config.dart';
 import '../widgets/admin_list_style.dart';
 import '../widgets/inventory_movement_dialog.dart';
 import '../../core/taiwan_time.dart';
@@ -12,7 +13,6 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:flutter_disaster_app/core/api_config.dart';
 import 'package:flutter_disaster_app/admin_APP/widgets/page_header.dart';
 import 'package:flutter_disaster_app/admin_APP/widgets/offline_demo_badge.dart';
 
@@ -603,7 +603,8 @@ class _SupplyPageState extends State<SupplyPage>
       floatingActionButton: AnimatedBuilder(
         animation: _tabController,
         builder: (_, __) {
-          if (_tabController.index != 0) return const SizedBox.shrink();
+          if (ApiConfig.businessWritesDisabled || _tabController.index != 0)
+            return const SizedBox.shrink();
           return FloatingActionButton.extended(
             backgroundColor: _green,
             foregroundColor: Colors.white,
@@ -633,7 +634,7 @@ class _SupplyPageState extends State<SupplyPage>
                   loadSupplies();
                 } else if (_tabController.index == 1) {
                   _requestsKey.currentState?.load();
-                } else {
+                } else if (_tabController.index == 2) {
                   _pledgesKey.currentState?.load();
                 }
               },
@@ -1036,7 +1037,9 @@ class _SupplyPageState extends State<SupplyPage>
     return Tooltip(
       message: tooltip,
       child: InkWell(
-        onTap: onTap,
+        onTap: ApiConfig.businessWritesDisabled && tooltip != '庫存異動紀錄'
+            ? null
+            : onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
           width: 32,

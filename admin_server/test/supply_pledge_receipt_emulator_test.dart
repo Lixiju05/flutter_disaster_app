@@ -114,6 +114,38 @@ void main() {
         client.close();
       });
       test(
+        'pledged receipt is atomic, idempotent and does not invent delivered state',
+        () async {
+          final response = await client.patch(
+            Uri.parse(
+              'http://127.0.0.1:9099/v1/$database/documents/supply_pledges/$prefix?updateMask.fieldPaths=status',
+            ),
+            headers: {'content-type': 'application/json'},
+            body: jsonEncode({
+              'fields': {
+                'status': {'stringValue': 'pledged'},
+              },
+            }),
+          );
+          expect(response.statusCode, 200);
+          final result = await service.execute(f.bearer, command('pledged'));
+          expect(result['stockQty'], 5);
+          expect(result['receivedQty'], 3);
+          expect(
+            (await store.get('supply_pledges', prefix))!.data['status'],
+            'pledged',
+          );
+          expect(
+            (await service.execute(f.bearer, command('pledged')))['replayed'],
+            true,
+          );
+          expect(
+            (await store.get('supply_items', prefix))!.data['inventoryQty'],
+            5,
+          );
+        },
+      );
+      test(
         'two administrators race: receipt, stock and history commit exactly once',
         () async {
           Future<String> run(

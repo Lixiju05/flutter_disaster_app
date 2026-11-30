@@ -1,133 +1,81 @@
+import 'package:flutter_disaster_app/admin_APP/services/reverse_geocoding_client.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:flutter_disaster_app/admin_APP/services/admin_api_client.dart';
-import 'package:flutter_disaster_app/admin_APP/services/reverse_geocoding_client.dart';
 import 'package:flutter_disaster_app/admin_APP/screens/notification_page.dart';
+import 'package:flutter_disaster_app/admin_APP/services/admin_api_client.dart';
+import 'package:flutter_disaster_app/admin_APP/services/admin_notice/notice_repository.dart';
 
+NoticeRepository notice() => NoticeRepository(
+    live: false,
+    verifyAdmin: () async {},
+    tokenProvider: () => 'synthetic',
+    uidProvider: () => 'admin',
+    client: MockClient((r) async => http.Response(
+        r.method == 'GET' ? '{}' : '[]', 200,
+        headers: {'content-type': 'application/json'})));
 void main() {
-  late AdminApiClient previous;
-  setUp(() {
-    previous = AdminApiClient.shared;
-    AdminApiSession.token = 'synthetic-id-token';
-  });
-  tearDown(() {
-    AdminApiClient.shared = previous;
-    AdminApiSession.token = null;
-  });
-  http.Response response(Object body, [int status = 200]) =>
-      http.Response(jsonEncode(body), status,
-          headers: {'content-type': 'application/json; charset=utf-8'});
+  setUp(() => AdminApiSession.token = 'synthetic-only');
+  tearDown(() => AdminApiSession.token = null);
   testWidgets(
-      'notification page consumes actual nested recipients/history and preserves publication semantics',
-      (tester) async {
-    tester.view.physicalSize = const Size(1366, 768);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+      'legacy notifications are readable and cannot publish unsigned messages',
+      (t) async {
+    final old = AdminApiClient.shared;
+    final calls = <String>[];
     AdminApiClient.shared = AdminApiClient(client: MockClient((r) async {
-      expect(r.headers['Authorization'], 'Bearer synthetic-id-token');
-      final b = jsonDecode(r.body) as Map;
-      return response({
-        'success': true,
-        'data': b['type'] == 'getNotificationRecipients'
-            ? {
-                'recipients': [
-                  {'uid': 'synthetic-user', 'name': '合成居民', 'area': '埔里鎮南門里'}
-                ],
-                'nextPageToken': null
-              }
-            : {
-                'notifications': [
-                  {
-                    'messageId': 'synthetic-message',
-                    'title': '社區提醒',
-                    'body': '合成內容',
-                    'audience': 'broadcast',
-                    'status': 'published',
-                    'createdAt': '2026-11-24T01:00:00Z',
-                    'deliveryStatus': 'not_tracked',
-                    'readStatus': 'not_tracked'
-                  }
-                ],
-                'nextPageToken': null
-              }
-      });
+      calls.add(jsonDecode(r.body)['type']);
+      return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'notifications': [
+                {
+                  'title': '社區提醒',
+                  'body': '合成內容',
+                  'createdAt': '2026-11-24T01:00:00Z'
+                }
+              ],
+              'nextPageToken': null
+            }
+          }),
+          200,
+          headers: {'content-type': 'application/json'});
     }));
-    await tester.pumpWidget(const MaterialApp(home: NotificationPage()));
-    await tester.pumpAndSettle();
-    expect(find.text('合成居民'), findsWidgets);
-    expect(tester.takeException(), null);
-    await tester.tap(find.text('發送紀錄'));
-    await tester.pumpAndSettle();
-    expect(find.text('社區提醒'), findsWidgets);
-    expect(find.textContaining('手機'), findsWidgets);
-    expect(tester.takeException(), null);
+    addTearDown(() => AdminApiClient.shared = old);
+    await t.pumpWidget(
+        MaterialApp(home: NotificationPage(noticeRepository: notice())));
+    await t.pumpAndSettle();
+    await t.tap(find.text('發送紀錄'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('簽章通知'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('舊版通知（非簽章）').last);
+    await t.pumpAndSettle();
+    expect(find.text('社區提醒'), findsOneWidget);
+    expect(find.textContaining('只提供查閱'), findsOneWidget);
+    expect(calls, contains('getSentNotifications'));
+    expect(calls, isNot(contains('sendNotification')));
+    expect(t.takeException(), null);
   });
-  testWidgets(
-      'backend failure is visible and never rendered as successful publication',
-      (tester) async {
+  testWidgets('legacy read errors remain errors, not empty success', (t) async {
+    final old = AdminApiClient.shared;
     AdminApiClient.shared = AdminApiClient(
-        client: MockClient((r) async => response(
-            {'success': false, 'code': 'LOCAL_NOTIFICATION_CONFIGURATION'},
-            503)));
-    await tester.pumpWidget(const MaterialApp(home: NotificationPage()));
-    await tester.pumpAndSettle();
-    expect(
-        find.textContaining('LOCAL_NOTIFICATION_CONFIGURATION'), findsWidgets);
-    expect(find.textContaining('已發布（'), findsNothing);
-    expect(tester.takeException(), null);
-  });
-  testWidgets(
-      'failed send retains request ID and expiry; success requires backend acknowledgement and fresh compose clears prior success',
-      (tester) async {
-    tester.view.physicalSize = const Size(1280, 720);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final sends = <Map<String, dynamic>>[];
-    AdminApiClient.shared = AdminApiClient(client: MockClient((r) async {
-      final b = jsonDecode(r.body) as Map<String, dynamic>;
-      if (b['type'] == 'sendNotification') {
-        sends.add(b);
-        return sends.length == 1
-            ? response({'success': false, 'code': 'FIRESTORE_UNCONFIRMED'}, 503)
-            : response({
-                'success': true,
-                'data': {'status': 'published'}
-              });
-      }
-      return response({
-        'success': true,
-        'data': b['type'] == 'getNotificationRecipients'
-            ? {'recipients': [], 'nextPageToken': null}
-            : {'notifications': [], 'nextPageToken': null}
-      });
-    }));
-    await tester.pumpWidget(const MaterialApp(home: NotificationPage()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('全體廣播'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('填寫通知內容'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), '合成公告');
-    await tester.enterText(find.byType(TextField).at(1), '本機合成內容');
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.widgetWithText(ElevatedButton, '發送通知'));
-    await tester.tap(find.widgetWithText(ElevatedButton, '發送通知'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('已發布（'), findsNothing);
-    await tester.ensureVisible(find.text('重新送出'));
-    await tester.tap(find.text('重新送出'));
-    await tester.pumpAndSettle();
-    expect(sends.length, 2);
-    expect(sends[0], sends[1]);
-    expect(find.textContaining('已發布（published）'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), '新的公告');
-    await tester.pump();
-    expect(find.textContaining('已發布（'), findsNothing);
-    expect(tester.takeException(), null);
+        client: MockClient((r) async => http.Response(
+            jsonEncode({'success': false, 'code': 'SYNTHETIC_FAILURE'}), 503,
+            headers: {'content-type': 'application/json'})));
+    addTearDown(() => AdminApiClient.shared = old);
+    await t.pumpWidget(
+        MaterialApp(home: NotificationPage(noticeRepository: notice())));
+    await t.pumpAndSettle();
+    await t.tap(find.text('發送紀錄'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('簽章通知'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('舊版通知（非簽章）').last);
+    await t.pumpAndSettle();
+    expect(find.textContaining('舊版通知紀錄讀取失敗'), findsOneWidget);
+    expect(find.text('目前沒有舊版通知紀錄'), findsNothing);
   });
 }

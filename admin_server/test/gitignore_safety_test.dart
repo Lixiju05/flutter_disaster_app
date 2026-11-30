@@ -42,6 +42,9 @@ void main() {
       'local/.hucares-test-database',
     ], ignored: true);
   });
+  test('legacy binary example stays excluded from new checkpoints', () {
+    check(['admin_server/data/admin.db.example'], ignored: true);
+  });
   test('local keys, ADC and service account credentials are ignored', () {
     check([
       'application_default_credentials.json',
@@ -63,13 +66,21 @@ void main() {
       '.env.local',
       'admin_server/.env',
       'admin_server/.env.test',
+      'local/device-private.dpapi.xml',
+      'local/admin.credential.clixml',
+      'local/notice.private-key.json',
+    ], ignored: true);
+  });
+  test('acceptance screenshots and evidence remain local', () {
+    check([
+      'admin_server/docs/screenshots/step115bplus/example.png',
+      'admin_server/docs/evidence/step115bplus/reader-security.json',
     ], ignored: true);
   });
   test(
     'reviewed examples, source and public Firebase config stay includable',
     () {
       check([
-        'admin_server/data/admin.db.example',
         'local/test.sqlite.example',
         '.env.example',
         'admin_server/.env.example',

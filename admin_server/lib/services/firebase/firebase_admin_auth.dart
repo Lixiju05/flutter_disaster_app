@@ -48,6 +48,8 @@ class FirebaseAdminAuth {
     'notifications.broadcast',
   };
   final bool singleCenterAdmins;
+  final bool readOnly;
+  final String roleCollection;
   final String project, database, apiKey;
   final Uri? emulator;
   final http.Client client;
@@ -61,6 +63,8 @@ class FirebaseAdminAuth {
 
   FirebaseAdminAuth({
     this.singleCenterAdmins = true,
+    this.readOnly = false,
+    this.roleCollection = 'admin_roles',
     required this.project,
     required this.database,
     required this.apiKey,
@@ -70,7 +74,9 @@ class FirebaseAdminAuth {
     DateTime Function()? clock,
     this.timeout = const Duration(seconds: 10),
   }) : clock = clock ?? DateTime.now {
-    if (!RegExp(r'^[a-z][a-z0-9-]{4,28}[a-z0-9]$').hasMatch(project) ||
+    if ((!{'admin_roles', 'admins'}.contains(roleCollection)) ||
+        (roleCollection == 'admins' && !readOnly) ||
+        !RegExp(r'^[a-z][a-z0-9-]{4,28}[a-z0-9]$').hasMatch(project) ||
         (database != '(default)' &&
             !RegExp(r'^[a-z][a-z0-9-]{2,61}[a-z0-9]$').hasMatch(database)) ||
         apiKey.isEmpty ||
@@ -289,7 +295,7 @@ class FirebaseAdminAuth {
       );
     }
     final path =
-        'projects/$project/databases/$database/documents/admin_roles/$uid';
+        'projects/$project/databases/$database/documents/$roleCollection/$uid';
     final document = await roles.get(
       path,
       'admin_role',
@@ -298,24 +304,31 @@ class FirebaseAdminAuth {
       },
       missingAllowed: true,
     );
-    final fields = document?['fields'];
+    final fields =
+        document?['fields'] ??
+        (roleCollection == 'admins' ? <String, dynamic>{} : null);
     Object? field(String name, String type) =>
         fields is Map && fields[name] is Map
         ? (fields[name] as Map)[type]
         : null;
     if (document?['name'] != path ||
         fields is! Map ||
-        field('schemaVersion', 'integerValue') != '1' ||
-        field('role', 'stringValue') != 'admin' ||
-        field('enabled', 'booleanValue') != true) {
+        (roleCollection == 'admin_roles' &&
+            (field('schemaVersion', 'integerValue') != '1' ||
+                field('role', 'stringValue') != 'admin' ||
+                field('enabled', 'booleanValue') != true))) {
       throw const FirebaseAdminException(403, 'FIREBASE_ADMIN_REQUIRED');
     }
     // Single-center business policy: Auth + enabled admin role grants every
     // approved business capability, never secret/raw-document access.
-    if (singleCenterAdmins) {
+    if (singleCenterAdmins || roleCollection == 'admins') {
       final principal = FirebaseAdminPrincipal._(
         uid,
-        Set.unmodifiable(permissions),
+        Set.unmodifiable(
+          readOnly
+              ? permissions.where((p) => p.endsWith('.read'))
+              : permissions,
+        ),
         true,
       );
       if (permission != null) principal.require(permission);
@@ -338,6 +351,7 @@ class FirebaseAdminAuth {
       }
       allowed.add(value['stringValue'] as String);
     }
+    if (readOnly) allowed.removeWhere((p) => !p.endsWith('.read'));
     final principal = FirebaseAdminPrincipal._(uid, Set.unmodifiable(allowed));
     if (permission != null) principal.require(permission);
     return principal;

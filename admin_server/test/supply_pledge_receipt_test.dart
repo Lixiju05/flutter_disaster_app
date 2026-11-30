@@ -48,6 +48,51 @@ void main() {
   });
   tearDown(() => auth.close());
   test(
+    'administrator physically receives a pledged donation without changing resident registration',
+    () async {
+      store.documents['supply_pledges/p1']!['status'] = 'pledged';
+      final original = Map<String, Object?>.from(
+        store.documents['supply_pledges/p1']!,
+      );
+      final result = await call(command());
+      expect(result['residentStatus'], 'pledged');
+      expect(result['pledgedQty'], 5);
+      expect(result['receivedQty'], 3);
+      expect(store.documents['supply_items/water']!['inventoryQty'], 5);
+      expect(store.documents['supply_pledges/p1'], original);
+      expect(
+        store.documents['supply_pledge_receipts/p1']!['status'],
+        'received',
+      );
+      expect(
+        store.documents['supply_operations/receipt-op']!['pledgeId'],
+        'p1',
+      );
+      expect((await call(command()))['replayed'], true);
+      expect(store.documents['supply_items/water']!['inventoryQty'], 5);
+      await expectLater(
+        call(command(op: 'second')),
+        throwsA(code('PLEDGE_RECEIPT_CONFLICT')),
+      );
+    },
+  );
+  test(
+    'unknown donation state cannot enter physical receipt transaction',
+    () async {
+      store.documents['supply_pledges/p1']!['status'] = 'unsupported';
+      await expectLater(
+        call(command()),
+        throwsA(code('PLEDGE_RESIDENT_STATE_CONFLICT')),
+      );
+      expect(store.documents['supply_items/water']!['inventoryQty'], 2);
+      expect(store.documents.containsKey('supply_pledge_receipts/p1'), false);
+      expect(
+        store.documents.keys.where((k) => k.startsWith('supply_operations/')),
+        isEmpty,
+      );
+    },
+  );
+  test(
     'resident delivered is not receipt; real receipt atomically increases stock and audit',
     () async {
       final before = Map<String, Object?>.from(
@@ -251,6 +296,75 @@ void main() {
         throwsA(code('PLEDGE_RECEIPT_SCHEMA_INVALID')),
       );
       expect(store.commits, 0);
+    },
+  );
+  test(
+    'merged receipt filter includes both resident states and keeps received precedence across paging',
+    () async {
+      final original = Map<String, Object?>.from(
+        store.documents['supply_pledges/p1']!,
+      );
+      store.documents['supply_pledges/p2'] = {...original, 'status': 'pledged'};
+      store.documents['supply_pledges/p3'] = {
+        ...original,
+        'status': 'cancelled',
+      };
+      store.documents['supply_pledges/p4'] = {...original};
+      store.documents['supply_pledges/p5'] = {...original};
+      await call({...command(op: 'receive-p4'), 'pledgeId': 'p4'});
+      await call({...command(op: 'receive-p5'), 'pledgeId': 'p5'});
+      store.documents['supply_pledges/p5']!['status'] = 'cancelled';
+      final pending = <Map>[];
+      String? next;
+      do {
+        final r = await call({
+          'type': 'getSupplyPledges',
+          'receiptStatus': 'awaiting_receipt',
+          'limit': 2,
+          if (next != null) 'pageToken': next,
+        });
+        pending.addAll((r['data'] as List).cast<Map>());
+        next = r['nextPageToken'] as String?;
+        expect(r['pagination'], 'source_page');
+      } while (next != null);
+      expect(pending.map((r) => r['pledgeId']), ['p1', 'p2']);
+      expect(pending.map((r) => r['status']), ['delivered', 'pledged']);
+      expect(
+        pending.every((r) => r['effectiveStatus'] == 'awaiting_receipt'),
+        true,
+      );
+      final received =
+          (await call({
+                'type': 'getSupplyPledges',
+                'receiptStatus': 'received',
+              }))['data']
+              as List;
+      expect(received.map((r) => r['pledgeId']), ['p4', 'p5']);
+      final cancelled =
+          (await call({
+                'type': 'getSupplyPledges',
+                'receiptStatus': 'cancelled',
+              }))['data']
+              as List;
+      expect(cancelled.single['pledgeId'], 'p3');
+      expect(
+        (await call({'type': 'getSupplyPledgeById', 'pledgeId': 'p5'}))['data'],
+        containsPair('effectiveStatus', 'received'),
+      );
+      expect(store.documents['supply_pledges/p1'], original);
+    },
+  );
+  test(
+    'receipt filter cannot be used on inventory or accept unknown state',
+    () async {
+      await expectLater(
+        call({'type': 'getInventory', 'receiptStatus': 'received'}),
+        throwsA(code('SUPPLY_STATUS_INVALID')),
+      );
+      await expectLater(
+        call({'type': 'getSupplyPledges', 'receiptStatus': 'pledged'}),
+        throwsA(code('SUPPLY_STATUS_INVALID')),
+      );
     },
   );
 }

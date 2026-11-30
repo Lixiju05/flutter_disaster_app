@@ -59,14 +59,69 @@ class FirestoreSupplyStore implements SupplyStore {
     if (!supplyId(id) || (expectedId != null && expectedId != id)) {
       throw const SupplyException(503, 'SUPPLY_RESPONSE_INVALID');
     }
+    final decoded = decodeFirestoreFields(fields);
+    // Only internal transaction evidence; never expose raw packets through a DTO.
+    if (collection == 'mesh_reports') {
+      for (final field in ['rawPacket', 'announcement']) {
+        final value = fields[field];
+        if (value is Map && value['bytesValue'] is String) {
+          try {
+            decoded[field] = base64Decode(value['bytesValue'] as String);
+          } catch (_) {
+            throw const SupplyException(503, 'MESH_RESPONSE_INVALID');
+          }
+        }
+      }
+    }
     return SupplyDocument(
       id,
-      decodeFirestoreFields(fields),
+      decoded,
       updateTime: raw['updateTime'] as String?,
     );
   }
 
+  /// Only side-effect-free reads are retried once. Never retry transaction RPCs
+  /// or a commit whose outcome may be unknown.
   Future<Object?> request(
+    String method,
+    String path, {
+    Map<String, Object>? query,
+    Map<String, Object?>? body,
+    bool transaction = false,
+    bool missing = false,
+    bool commit = false,
+  }) async {
+    final retryableRead =
+        !transaction &&
+        !commit &&
+        (method == 'GET' ||
+            (method == 'POST' &&
+                (path.endsWith(':runQuery') ||
+                    path.endsWith(':runAggregationQuery'))));
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await _requestOnce(
+          method,
+          path,
+          query: query,
+          body: body,
+          transaction: transaction,
+          missing: missing,
+          commit: commit,
+        );
+      } on SupplyException catch (e) {
+        if (!retryableRead ||
+            attempt == 1 ||
+            !{'SUPPLY_STORE_UNAVAILABLE', 'SUPPLY_TIMEOUT'}.contains(e.code) ||
+            !{429, 503, 504}.contains(e.statusCode))
+          rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
+    }
+    throw StateError('unreachable');
+  }
+
+  Future<Object?> _requestOnce(
     String method,
     String path, {
     Map<String, Object>? query,
@@ -138,6 +193,10 @@ class FirestoreSupplyStore implements SupplyStore {
               ? 'SUPPLY_INDEX_REQUIRED'
               : response.statusCode == 401 || response.statusCode == 403
               ? 'SUPPLY_FIRESTORE_PERMISSION_DENIED'
+              : response.statusCode >= 400 &&
+                    response.statusCode < 500 &&
+                    response.statusCode != 429
+              ? 'SUPPLY_FIRESTORE_REQUEST_REJECTED'
               : 'SUPPLY_STORE_UNAVAILABLE',
         );
       }
@@ -233,12 +292,14 @@ class FirestoreSupplyStore implements SupplyStore {
     String? pageToken,
   }) async {
     if (!{
+          'mesh_supply_packets',
           'supply_items',
           'supply_requests',
           'supply_pledges',
           'supply_operations',
           'health_reports',
           'health_report_operations',
+          'mesh_report_operations',
           'sos_events',
         }.contains(collection) ||
         limit < 1 ||
@@ -254,9 +315,16 @@ class FirestoreSupplyStore implements SupplyStore {
       '$database/documents/$collection',
       query: {
         'pageSize': '$limit',
-        'orderBy': collection == 'supply_operations'
-            ? 'createdAt desc, __name__ desc'
-            : '__name__ asc',
+        // ListDocuments defaults to name ASC. Explicit name ordering breaks
+        // next-page cursors in the local Emulator; keep mesh's default order.
+        if (collection != 'mesh_supply_packets')
+          'orderBy':
+              {
+                'supply_operations',
+                'mesh_report_operations',
+              }.contains(collection)
+              ? 'createdAt desc, __name__ desc'
+              : '__name__ asc',
         'mask.fieldPaths': supplyFields[collection]!,
         'pageToken': ?pageToken,
       },
@@ -458,7 +526,10 @@ class _Transaction implements SupplyTransaction {
     Set<String> times, {
     bool update = false,
   }) {
-    if (collection == 'users' || collection == 'supply_pledges') {
+    if (collection == 'users' ||
+        collection == 'supply_pledges' ||
+        collection == 'mesh_supply_packets' ||
+        collection == 'mesh_reports') {
       throw const SupplyException(409, 'SUPPLY_DOCUMENT_READ_ONLY');
     }
     final allowed = supplyFields[collection];

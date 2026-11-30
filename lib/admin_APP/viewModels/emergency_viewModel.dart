@@ -1,3 +1,5 @@
+import '../../core/models/mesh_report.dart';
+import '../../core/api_config.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/models/cloud_admin_models.dart';
@@ -12,6 +14,9 @@ class EmergencyViewModel extends ChangeNotifier {
   void _sessionChanged() {
     if (!api.session.signedIn) {
       emergencies = [];
+      meshReports = [];
+      meshNextPage = null;
+      meshError = null;
       dashboard = null;
       nextPage = null;
       operations.clear();
@@ -28,6 +33,8 @@ class EmergencyViewModel extends ChangeNotifier {
   }
 
   List<SosCase> emergencies = [];
+  List<MeshReport> meshReports = [];
+  String? meshNextPage, meshError;
   bool isLoading = false, busy = false;
   String? errorMessage, nextPage, dashboardError;
   Map<String, dynamic>? dashboard;
@@ -38,20 +45,68 @@ class EmergencyViewModel extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
     try {
-      final result = await api.post({
-        'type': 'getSosEvents',
-        if (more && nextPage != null) 'pageToken': nextPage
-      });
+      final result = more && nextPage == null
+          ? <String, dynamic>{
+              'data': {'events': <Object>[], 'nextPageToken': null}
+            }
+          : await api.post({
+              'type': ApiConfig.liveReadonly
+                  ? 'getReadonlySosReports'
+                  : 'getSosEvents',
+              if (more && nextPage != null) 'pageToken': nextPage
+            });
       final data = result['data'] as Map;
       final page = (data['events'] as List)
           .map((e) => SosCase(Map<String, dynamic>.from(e)))
           .toList();
-      emergencies = more ? [...emergencies, ...page] : page;
+      final online =
+          more ? [...emergencies.where((e) => !e.isMesh), ...page] : page;
+      try {
+        if (!more || meshNextPage != null) {
+          final response = await api.post({
+            'type': 'getMeshReports',
+            'limit': 25,
+            if (more && meshNextPage != null) 'pageToken': meshNextPage
+          });
+          final incoming = (response['data'] as List)
+              .map((v) => MeshReport(Map<String, dynamic>.from(v)))
+              .toList();
+          meshReports = mergeMeshReports(more ? meshReports : [], incoming);
+          meshNextPage = response['nextPageToken'] as String?;
+          meshError = null;
+        }
+        if (const bool.fromEnvironment('LOCAL_MESH_HANDLING_ENABLED')) {
+          for (final r in meshReports.where((r) =>
+              r.sos && r.data['signatureStatus'] == 'signature_verified')) {
+            try {
+              r.data['handling'] = (await api.post({
+                'type': 'getMeshReportHandling',
+                'reporterHandle': r.handle
+              }))['data']['handling'];
+            } catch (e) {
+              r.data['handlingError'] = '$e';
+              r.data['handling'] = {'status': 'unknown', 'version': 0};
+            }
+          }
+        }
+      } catch (e) {
+        meshError = '$e';
+      }
+      emergencies = [
+        ...online,
+        ...meshReports
+            .where((r) =>
+                r.sos && r.data['signatureStatus'] == 'signature_verified')
+            .map((r) => SosCase(meshIncidentData(r)))
+      ];
       nextPage = data['nextPageToken'] as String?;
       errorMessage = null;
       try {
-        dashboard = Map<String, dynamic>.from(
-            (await api.post({'type': 'getFirestoreDashboard'}))['data']);
+        dashboard = Map<String, dynamic>.from((await api.post({
+          'type': ApiConfig.liveReadonly
+              ? 'getReadonlyDashboard'
+              : 'getFirestoreDashboard'
+        }))['data']);
         dashboardError = null;
       } catch (e) {
         dashboardError = e.toString();
@@ -73,6 +128,11 @@ class EmergencyViewModel extends ChangeNotifier {
       transition(e, true, confirmation: confirmation);
   Future<bool> transition(SosCase e, bool complete,
       {Map<String, String>? confirmation}) async {
+    if (e.isMesh) {
+      errorMessage = '請由離線回報的獨立處理面板操作';
+      notifyListeners();
+      return false;
+    }
     if (busy) return false;
     busy = true;
     notifyListeners();

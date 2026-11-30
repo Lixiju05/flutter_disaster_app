@@ -7,10 +7,11 @@ class HelperIdentity extends StatelessWidget {
   const HelperIdentity({super.key, required this.aid, this.compact = false});
   @override
   Widget build(BuildContext context) {
-    final uid = aid?['helperUid'];
-    if (uid is! String || uid.isEmpty) return const Text('協助者識別碼：未提供');
-    final firebase = aid?['helperIdentifierType'] == 'firebase_uid' ||
-        aid?['source'] == 'health_reports';
+    final raw = aid?['helperUid'] ?? aid?['helperId'];
+    final uid = raw is String || raw is num || raw is bool ? '$raw' : '';
+    if (uid.isEmpty) return const Text('協助者識別碼：未提供');
+    final firebase = aid?['helperIdentifierType'] == 'firebase_uid' &&
+        aid?['helperUid'] is String;
     final label = firebase ? '協助者 UID' : '協助者識別碼（類型未確認）';
     final short = compact && uid.length > 14
         ? '${uid.substring(0, 10)}…${uid.substring(uid.length - 4)}'

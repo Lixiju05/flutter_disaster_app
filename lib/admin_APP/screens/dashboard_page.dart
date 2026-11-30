@@ -1,3 +1,6 @@
+import '../../core/presentation_mode.dart';
+import '../widgets/mesh_reports_panel.dart';
+import '../../core/models/mesh_report.dart';
 import '../../core/taiwan_time.dart';
 import '../widgets/health_assistance.dart';
 import '../widgets/disaster_info_panel.dart';
@@ -22,6 +25,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' as ll;
 
 import 'package:flutter_disaster_app/core/api_config.dart';
+import 'package:flutter_disaster_app/core/hosted_admin_config.dart';
 
 import 'citizen_page.dart';
 import 'emergency_page.dart';
@@ -297,7 +301,8 @@ class _DashboardPageState extends State<DashboardPage> {
             Uri.parse(ApiConfig.baseUrl),
             headers: {
               'Content-Type': 'application/json',
-              'ngrok-skip-browser-warning': 'true'
+              if (!HostedAdminConfig.enabled)
+                'ngrok-skip-browser-warning': 'true'
             },
             body: '{"type":"getServiceStatus"}',
           )
@@ -356,10 +361,13 @@ class _DashboardPageState extends State<DashboardPage> {
     if (mounted) setState(() => _alertsLoading = false);
   }
 
-  void _go(int i) => setState(() {
-        if (i == 4) _supplyTab = 0;
-        selectedIndex = i;
-      });
+  void _go(int i) {
+    setState(() {
+      if (i == 4) _supplyTab = 0;
+      selectedIndex = i;
+    });
+    if (i == 0) _loadCounts();
+  }
 
   void _logout() {
     showDialog(
@@ -374,11 +382,11 @@ class _DashboardPageState extends State<DashboardPage> {
               onPressed: () => Navigator.pop(context), child: const Text('取消')),
           ElevatedButton(
             onPressed: () async {
+              final navigator = Navigator.of(context);
               await AdminSession.instance.logout();
-              if (!context.mounted) return;
-              Navigator.pop(context);
-              Navigator.pushAndRemoveUntil(
-                  context,
+              if (!mounted) return;
+              navigator.pop();
+              navigator.pushAndRemoveUntil(
                   MaterialPageRoute(builder: (_) => const LoginPage()),
                   (_) => false);
             },
@@ -613,9 +621,15 @@ class _DashboardPageState extends State<DashboardPage> {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 8),
         Text(
-            _adminArea.contains('埔里')
-                ? '本機合成展示資料\n$_backendLabel'
-                : _backendLabel,
+            PresentationMode.enabled
+                ? _backendLabel
+                : ApiConfig.staging
+                    ? 'Staging 合成測試\n${ApiConfig.businessWritesDisabled ? '唯讀' : '限定寫入'}・$_backendLabel'
+                    : ApiConfig.liveReadonly
+                        ? '正式 Firebase 唯讀測試\n$_backendLabel'
+                        : _adminArea.contains('埔里')
+                            ? '本機合成展示資料\n$_backendLabel'
+                            : _backendLabel,
             style: TextStyle(
                 color: color, fontWeight: FontWeight.w700, fontSize: 14)),
       ]),
@@ -822,7 +836,9 @@ class _DashboardPageState extends State<DashboardPage> {
         Expanded(
             child: _statCard(
                 Icons.sos_rounded,
-                reliable ? '${d?['activeSosCount']}' : '未確認',
+                reliable && vm.meshError == null
+                    ? '${(d?['activeSosCount'] as num? ?? 0) + vm.emergencies.where((e) => e.isMesh && e.residentState == 'active' && e.status != 'completed').length}'
+                    : '未確認',
                 'SOS 求救中',
                 kRed,
                 () => _go(2))),
@@ -847,7 +863,7 @@ class _DashboardPageState extends State<DashboardPage> {
           reliable
               ? (vm.dashboardError != null
                   ? '上次成功的全庫統計；資料可能過期'
-                  : '統計為全部登記及回報資料，不代表轄區即時人數；地圖為已載入回報位置。')
+                  : '一般網路為全庫統計；SOS 另含已載入且通過驗章的離線回報，未證實同一求救週期時分別保留。地圖為回報位置，非即時定位。')
               : '全庫統計未確認，不以本頁數量或0替代',
           style: const TextStyle(color: kTextSub)),
     ]);
@@ -1046,6 +1062,73 @@ class _GpsEmergencyMapCard extends StatefulWidget {
 }
 
 class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
+  List<MeshReport> _meshRows = [];
+  MeshReport? _selectedMesh;
+  String? _meshError;
+  bool _showMesh = true, _meshBusy = false, _meshHasMore = false;
+  Timer? _meshTimer;
+  @override
+  void initState() {
+    super.initState();
+    _loadMesh();
+    _meshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted &&
+          (WidgetsBinding.instance.lifecycleState == null ||
+              WidgetsBinding.instance.lifecycleState ==
+                  AppLifecycleState.resumed) &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) _loadMesh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _meshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadMesh() async {
+    if (_meshBusy) return;
+    _meshBusy = true;
+    try {
+      final r = await AdminApiClient.shared
+          .post({'type': 'getMeshReports', 'limit': 100});
+      final page = [
+        for (final d in r['data'] as List)
+          MeshReport(Map<String, dynamic>.from(d))
+      ];
+      if (mounted)
+        setState(() {
+          _meshRows = mergeMeshReports(
+              _meshRows
+                  .where((old) => page.any((r) => r.handle == old.handle))
+                  .toList(),
+              page);
+          _meshHasMore = r['nextPageToken'] != null;
+          _meshError = null;
+          if (_selectedMesh != null) {
+            final found = _meshRows
+                .where((r) => r.handle == _selectedMesh!.handle)
+                .firstOrNull;
+            _selectedMesh = found;
+          }
+        });
+    } catch (e) {
+      if (mounted) setState(() => _meshError = '$e');
+    } finally {
+      _meshBusy = false;
+    }
+  }
+
+  void _onMeshTap(MeshReport r) {
+    setState(() {
+      _selectedMesh = r;
+      _selected = null;
+      _selectedHealth = null;
+      _selectedShelter = null;
+    });
+    if (widget.fullscreen) showMeshDetail(context, r);
+  }
+
   /// 點地圖上的 SOS 標記選到的事件（非放大模式時顯示在右側摘要）
   SosCase? _selected;
   Map<String, dynamic>? _selectedHealth, _selectedShelter;
@@ -1068,6 +1151,7 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
 
   void _onHealthTap(Map<String, dynamic> value) {
     setState(() {
+      _selectedMesh = null;
       _selectedHealth = value;
       _selected = null;
       _selectedShelter = null;
@@ -1101,6 +1185,7 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
 
   void _onShelterTap(Map<String, dynamic> value) {
     setState(() {
+      _selectedMesh = null;
       _selectedShelter = value;
       _selected = null;
       _selectedHealth = null;
@@ -1125,6 +1210,7 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
   }
 
   Map<String, dynamic>? _relatedHealth(SosCase e) {
+    if (e.isMesh) return null;
     final health = context.read<EmergencyViewModel>().dashboard?['overview']
             ?['healthMap'] as List? ??
         [];
@@ -1135,10 +1221,15 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
   }
 
   void _onMarkerTap(SosCase e) {
+    if (e.isMesh) {
+      _onMeshTap(MeshReport(e.mesh!));
+      return;
+    }
     if (widget.fullscreen) {
       _showSosDetailDialog(context, e);
     } else {
       setState(() {
+        _selectedMesh = null;
         _selected = e;
         _selectedHealth = _relatedHealth(e);
         _selectedShelter = null;
@@ -1150,6 +1241,10 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
   Widget build(BuildContext context) {
     final vm = context.watch<EmergencyViewModel>();
     final bounds = _AdminAreaBounds.forArea(widget.adminArea);
+    final mapMesh = _meshRows
+        .map((r) => attachVerifiedMeshHandling(r, vm.meshReports))
+        .where((r) => r.activeAdministrativeSos ? _showSos : _showHealth)
+        .toList();
     final sosOnly = vm.emergencies
         .where((e) => e.status != 'completed' && e.residentState == 'active')
         .toList()
@@ -1197,10 +1292,29 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
                   ])),
               const SizedBox(width: 8),
               _smallBadge(
-                  sosOnly.isEmpty ? '目前無 SOS' : '已載入 ${sosOnly.length} 件 SOS',
+                  sosOnly.isEmpty
+                      ? '目前無已載入的有效 SOS'
+                      : '已載入 ${sosOnly.length} 筆 SOS 回報',
                   sosOnly.isEmpty ? kGreen : kRed),
             ]),
           ),
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Wrap(spacing: 8, children: [
+                FilterChip(
+                    label: const Text('離線中繼'),
+                    selected: _showMesh,
+                    onSelected: (v) => setState(() => _showMesh = v)),
+                Text(
+                    '離線回報 ${_meshRows.length} 筆${_meshHasMore ? '（尚有未載入）' : ''}；只保留裝置最新快照'),
+                IconButton(
+                    onPressed: _meshBusy ? null : _loadMesh,
+                    tooltip: '重新整理Mesh',
+                    icon: const Icon(Icons.refresh))
+              ])),
+          if (_meshError != null)
+            Text('Mesh讀取失敗，先前資料可能過期：$_meshError',
+                style: const TextStyle(color: Colors.red)),
           if (vm.dashboard?['overview']?['errors']?['healthMap'] != null)
             const Text('健康地圖讀取失敗，請重新整理；未以空圖代表無傷患。',
                 style: TextStyle(color: kRed)),
@@ -1236,6 +1350,8 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
                   ? Padding(
                       padding: const EdgeInsets.all(14),
                       child: _GpsMapCanvas(
+                          mesh: _showMesh ? mapMesh : [],
+                          onMesh: _onMeshTap,
                           bounds: bounds,
                           events: _showSos ? sosOnly : [],
                           onHealth: _onHealthTap,
@@ -1251,6 +1367,8 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
                           child: Padding(
                               padding: const EdgeInsets.all(14),
                               child: _GpsMapCanvas(
+                                  mesh: _showMesh ? mapMesh : [],
+                                  onMesh: _onMeshTap,
                                   bounds: bounds,
                                   events: _showSos ? sosOnly : [],
                                   onHealth: _onHealthTap,
@@ -1266,20 +1384,18 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
                           child: DisasterInfoPanel(
                               events: sosOnly,
                               dashboard: vm.dashboard,
+                              mesh: _selectedMesh,
                               health: _selectedHealth,
                               onViewHealth: widget.onViewHealth,
                               onReset: () => setState(() {
+                                    _selectedMesh = null;
                                     _selected = null;
                                     _selectedHealth = null;
                                     _selectedShelter = null;
                                   }),
                               shelter: _selectedShelter,
                               selected: selected,
-                              onSelect: (e) => setState(() {
-                                    _selected = e;
-                                    _selectedHealth = _relatedHealth(e);
-                                    _selectedShelter = null;
-                                  }),
+                              onSelect: _onMarkerTap,
                               onViewAll: widget.onViewAll)),
                     ])),
         ]));
@@ -1290,6 +1406,8 @@ class _GpsEmergencyMapCardState extends State<_GpsEmergencyMapCard> {
 //  ★ GPS MAP CANVAS — 真實 OpenStreetMap
 // ══════════════════════════════════════════════════════════
 class _GpsMapCanvas extends StatefulWidget {
+  final List<MeshReport> mesh;
+  final ValueChanged<MeshReport>? onMesh;
   final _AdminAreaBounds bounds;
   final bool showHealth;
   final ValueChanged<Map<String, dynamic>> onHealth, onShelter;
@@ -1299,6 +1417,8 @@ class _GpsMapCanvas extends StatefulWidget {
   final VoidCallback onToggleFullscreen;
   final ValueChanged<SosCase> onMarkerTap;
   const _GpsMapCanvas({
+    this.mesh = const [],
+    this.onMesh,
     required this.onHealth,
     required this.onShelter,
     this.showHealth = true,
@@ -1397,9 +1517,21 @@ class _GpsMapCanvasState extends State<_GpsMapCanvas> {
                 maxNativeZoom: 16,
                 maxZoom: 18,
               ),
+              MeshMapLayer(
+                  reports: widget.mesh
+                      .where((r) =>
+                          !widget.showHealth ||
+                          !(context
+                                          .watch<EmergencyViewModel>()
+                                          .dashboard?['overview']?['healthMap']
+                                      as List? ??
+                                  [])
+                              .any((h) => meshMatchesVisibleCloud(r, h as Map)))
+                      .toList(),
+                  onSelect: widget.onMesh ?? (r) => showMeshDetail(context, r)),
               // ★ 只有未處理 SOS 紅點（處理中→橘色）── 點一下看詳情
               IncidentMapLayer(
-                  events: widget.events,
+                  events: widget.events.where((e) => !e.isMesh).toList(),
                   health: widget.showHealth
                       ? [
                           for (final h in (context
@@ -1987,7 +2119,7 @@ class _AlertDetailDialog extends StatelessWidget {
                   const SizedBox(height: 12),
                   _dr(Icons.description_outlined, '說明', alert.description),
                   const SizedBox(height: 12),
-                  _dr(Icons.access_time, '時間', _formatTime(alert.time)),
+                  _dr(Icons.access_time, '時間', taiwanTime(alert.time)),
                   const SizedBox(height: 16),
                   Container(
                       width: double.infinity,
@@ -2181,7 +2313,7 @@ class _EventListCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                           fontSize: 15)),
                   const SizedBox(height: 4),
-                  Text('${alert.location} · ${_formatTime(alert.time)}',
+                  Text('${alert.location} · ${taiwanTime(alert.time)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: kTextSub, fontSize: 13)),
@@ -2195,7 +2327,7 @@ class _EventListCard extends StatelessWidget {
 // ══════════════════════════════════════════════════════════
 //  災害資訊（獨立頁面）── 沿用 _EventListCard._alertTile 同一套渲染邏輯
 // ══════════════════════════════════════════════════════════
-class _DisasterInfoPage extends StatelessWidget {
+class _DisasterInfoPage extends StatefulWidget {
   final List<DisasterAlert> alerts;
   final bool isLoading;
   final String? errorMessage;
@@ -2210,7 +2342,23 @@ class _DisasterInfoPage extends StatelessWidget {
   });
 
   @override
+  State<_DisasterInfoPage> createState() => _DisasterInfoPageState();
+}
+
+class _DisasterInfoPageState extends State<_DisasterInfoPage> {
+  String area = '全部地區';
+  @override
   Widget build(BuildContext context) {
+    final isLoading = widget.isLoading,
+        errorMessage = widget.errorMessage,
+        onRefresh = widget.onRefresh,
+        onAlertTap = widget.onAlertTap;
+    final alerts = widget.alerts
+        .where((a) =>
+            area == '全部地區' ||
+            a.location.replaceAll('臺', '台').contains(area.replaceAll('臺', '台')))
+        .toList();
+    final areas = {'全部地區', ...kCityNames};
     return Column(children: [
       PageHeader(
         title: '災害資訊',
@@ -2230,11 +2378,33 @@ class _DisasterInfoPage extends StatelessWidget {
           const Icon(Icons.info_outline_rounded, size: 14, color: kTextSub),
           const SizedBox(width: 4),
           const Expanded(
-              child: Text('資料來源：交通部中央氣象署｜僅提供目前仍有效的最新資訊，無法查詢過去日期',
+              child: Text('資料來源：交通部中央氣象署｜各筆顯示來源時間；氣旋路徑不等同颱風警報，不提供歷史查詢',
                   style: TextStyle(color: kTextSub, fontSize: 12.5),
                   overflow: TextOverflow.ellipsis)),
         ]),
       ),
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Row(children: [
+            const Text('地區：'),
+            SizedBox(
+                width: 150,
+                child: DropdownButton<String>(
+                    isExpanded: true,
+                    value: area,
+                    items: [
+                      for (final a in areas)
+                        DropdownMenuItem(
+                            value: a,
+                            child: Text(a,
+                                maxLines: 1, overflow: TextOverflow.ellipsis))
+                    ],
+                    onChanged: (v) => setState(() => area = v!))),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text('顯示 ${alerts.length} 筆；來源時間為台灣 UTC+08:00',
+                    overflow: TextOverflow.ellipsis))
+          ])),
       Expanded(
         child: Padding(
           padding: const EdgeInsets.all(22),
@@ -2242,7 +2412,7 @@ class _DisasterInfoPage extends StatelessWidget {
               ? const Center(child: CircularProgressIndicator(color: kBlue))
               : errorMessage != null
                   ? Center(
-                      child: Text(errorMessage!,
+                      child: Text(errorMessage,
                           style: const TextStyle(color: kRed)))
                   : alerts.isEmpty
                       ? Center(
@@ -2280,6 +2450,10 @@ class _DisasterInfoPage extends StatelessWidget {
 //  SOS 詳情彈窗（點地圖標記、或放大檢視時點標記都走這裡）
 // ══════════════════════════════════════════════════════════
 Future<void> _showSosDetailDialog(BuildContext context, SosCase e) async {
+  if (e.isMesh) {
+    await showMeshDetail(context, MeshReport(e.mesh!));
+    return;
+  }
   try {
     e.data['profile'] = (await CloudAdminRepository().user(e.userId)).data;
   } catch (error) {

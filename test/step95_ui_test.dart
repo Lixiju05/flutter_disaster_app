@@ -78,7 +78,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('合成已撤回'), findsOneWidget);
     expect(find.text('開始處理'), findsNothing);
-    expect(find.text('完成'), findsNothing);
+    expect(find.text('完成處理'), findsNothing);
     expect(find.text('0'), findsWidgets);
     expect(t.takeException(), null);
   });
@@ -110,7 +110,9 @@ void main() {
         'processing');
   });
   for (final sameUser in [true, false])
-    testWidgets('map merges exact UID and position only $sameUser', (t) async {
+    testWidgets(
+        'same UID and GPS alone never merge distinct source events $sameUser',
+        (t) async {
       final e = SosCase({
         'sosEventId': 'e',
         'reporterUid': 'u',
@@ -149,13 +151,13 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('SOS'));
       await t.pumpAndSettle();
-      if (sameUser) {
-        expect(selected, true);
-        expect(find.text('選擇附近的回報'), findsNothing);
-      } else {
-        expect(selected, false);
-        expect(find.text('選擇附近的回報'), findsOneWidget);
-      }
+      expect(selected, false);
+      expect(find.text('選擇附近的回報'), findsOneWidget);
+      expect(find.text('合成求救'), findsOneWidget);
+      expect(find.text('合成傷患'), findsOneWidget);
+      await t.tap(find.text('合成求救'));
+      await t.pumpAndSettle();
+      expect(selected, true);
       expect(t.takeException(), null);
     });
   testWidgets('safe and withdrawn events do not become active map markers',
@@ -220,7 +222,7 @@ void main() {
     await t.pumpWidget(
         const MaterialApp(home: Scaffold(body: CloudSupplyPanel())));
     await t.pumpAndSettle();
-    await t.tap(find.text('完成'));
+    await t.tap(find.text('完成處理'));
     await t.pumpAndSettle();
     expect(types.contains('completeSupplyRequestProcessing'), false);
     expect(t.takeException(), null);

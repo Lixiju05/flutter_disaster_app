@@ -1,3 +1,4 @@
+import '../api_config.dart';
 import '../../admin_APP/services/admin_api_client.dart';
 import '../models/cloud_admin_models.dart';
 
@@ -57,7 +58,11 @@ class CloudAdminRepository {
         d['nextPageToken'] as String?);
   }
 
-  Future<SosCase> sos(String id) async => SosCase(Map<String, dynamic>.from(
-      (await api.post({'type': 'getSosEventById', 'sosEventId': id}))['data']
-          ['event']));
+  Future<SosCase> sos(String id) async =>
+      SosCase(Map<String, dynamic>.from((await api.post({
+        'type': ApiConfig.liveReadonly
+            ? 'getReadonlySosReportById'
+            : 'getSosEventById',
+        if (ApiConfig.liveReadonly) 'uid': id else 'sosEventId': id
+      }))['data']['event']));
 }

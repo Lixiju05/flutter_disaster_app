@@ -30,29 +30,32 @@ void main() {
           client: MockClient((r) async => http.Response(
               jsonEncode({
                 'success': true,
-                'data': {
-                  'reports': [
-                    for (final status in ['安全', '輕傷', '重傷', '未宣告'])
-                      {
-                        'uid': '${List.filled(100, 'x').join()}-$status',
-                        'eventId': null,
-                        'name': '合成居民$status',
-                        'status': status,
-                        'sos': false,
-                        'latitude': null,
-                        'longitude': null,
-                        'reportTime': null
+                'data': jsonDecode(r.body)['type'] == 'getMeshReports'
+                    ? []
+                    : {
+                        'reports': [
+                          for (final status in ['安全', '輕傷', '重傷', '未宣告'])
+                            {
+                              'uid': '${List.filled(100, 'x').join()}-$status',
+                              'eventId': null,
+                              'name': '合成居民$status',
+                              'status': status,
+                              'sos': false,
+                              'latitude': null,
+                              'longitude': null,
+                              'reportTime': null
+                            }
+                        ],
+                        'nextPageToken': null
                       }
-                  ],
-                  'nextPageToken': null
-                }
               }),
               200,
               headers: {'content-type': 'application/json; charset=utf-8'})));
       await tester.pumpWidget(const MaterialApp(
           home: Scaffold(body: HealthReportPage(showSearch: true))));
       await tester.pumpAndSettle();
-      expect(find.text('已載入傷患 2 人'), findsOneWidget);
+      expect(find.text('已載入傷患回報 2 筆'), findsOneWidget);
+      expect(find.text('一般網路'), findsWidgets);
       expect(find.textContaining('非全庫'), findsOneWidget);
       expect(tester.takeException(), null);
       await tester.tap(find.text('狀態待確認 1 筆'));

@@ -1,3 +1,4 @@
+import '../../core/api_config.dart';
 import '../../core/taiwan_time.dart';
 import 'package:flutter/material.dart';
 
@@ -54,11 +55,11 @@ class CommunitySummary extends StatelessWidget {
           Wrap(spacing: 12, runSpacing: 8, children: [
             ActionChip(
                 label: Text(
-                    'SOS待救援：${data?['statisticsStatus'] == 'ok' ? data?['activeCounts']?['pending'] : '未確認'}'),
+                    'SOS待救援：${!ApiConfig.liveReadonly && data?['statisticsStatus'] == 'ok' ? data?['activeCounts']?['pending'] : '未接入'}'),
                 onPressed: onSos),
             ActionChip(
                 label: Text(
-                    'SOS處理中：${data?['statisticsStatus'] == 'ok' ? data?['activeCounts']?['processing'] : '未確認'}'),
+                    'SOS處理中：${!ApiConfig.liveReadonly && data?['statisticsStatus'] == 'ok' ? data?['activeCounts']?['processing'] : '未接入'}'),
                 onPressed: onSos),
             ActionChip(
                 label: Text(

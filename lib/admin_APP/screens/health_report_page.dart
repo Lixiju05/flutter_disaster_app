@@ -1,3 +1,7 @@
+import '../../core/models/mesh_report.dart';
+import '../widgets/mesh_handling.dart';
+import '../widgets/admin_list_style.dart';
+import '../widgets/mesh_reports_panel.dart';
 import 'package:provider/provider.dart';
 import '../viewModels/emergency_viewmodel.dart';
 import '../../core/taiwan_time.dart';
@@ -39,7 +43,9 @@ class _HealthReportPageState extends State<HealthReportPage> {
   List<CloudHealthReport> _reports = [];
 
   final _cloudRepo = CloudAdminRepository();
-  String? _nextToken;
+  String? _nextToken, _meshNext, _meshError;
+  List<MeshReport> _mesh = [];
+  String _source = 'all';
   bool _isLoading = false;
   String _errorMessage = '';
   String _filter = 'all';
@@ -69,7 +75,9 @@ class _HealthReportPageState extends State<HealthReportPage> {
       {bool showLoading = true, bool more = false}) async {
     if (showLoading && mounted) setState(() => _isLoading = true);
     try {
-      final page = await _cloudRepo.health(pageToken: more ? _nextToken : null);
+      final page = more && _nextToken == null
+          ? CloudPage<CloudHealthReport>([], null)
+          : await _cloudRepo.health(pageToken: more ? _nextToken : null);
       for (var offset = 0; offset < page.rows.length; offset += 3) {
         await Future.wait(page.rows.skip(offset).take(3).map((r) async {
           try {
@@ -86,9 +94,50 @@ class _HealthReportPageState extends State<HealthReportPage> {
           }
         }));
       }
+      final online = more
+          ? [..._allReports.where((r) => !r.isMesh), ...page.rows]
+          : page.rows;
+      try {
+        if (!more || _meshNext != null) {
+          final m = await AdminApiClient.shared.post({
+            'type': 'getMeshReports',
+            'limit': 25,
+            if (more && _meshNext != null) 'pageToken': _meshNext
+          });
+          _mesh = mergeMeshReports(
+              more ? _mesh : [],
+              (m['data'] as List)
+                  .map((r) => MeshReport(Map<String, dynamic>.from(r)))
+                  .toList());
+          _meshNext = m['nextPageToken'];
+          _meshError = null;
+        }
+      } catch (e) {
+        _meshError = '$e';
+      }
+      for (final report in online) {
+        report.data['meshSources'] = [
+          for (final m in _mesh)
+            if (meshMatchesVisibleCloud(m, report.data)) m.data
+        ];
+      }
+      final offline = _mesh
+          .where((r) =>
+              r.verified &&
+              !online.any((c) => meshMatchesVisibleCloud(r, c.data)))
+          .map((r) => CloudHealthReport({
+                ...r.data,
+                'sourceCollection': 'mesh_reports',
+                'mesh': r.data,
+                'uid': r.handle,
+                'name': r.displayName
+              }));
       if (!mounted) return;
       setState(() {
-        _allReports = more ? [..._allReports, ...page.rows] : page.rows;
+        _allReports = [
+          ...{for (final r in online) r.reporterId: r}.values,
+          ...offline
+        ];
         _nextToken = page.next;
         _errorMessage = '';
       });
@@ -112,8 +161,8 @@ class _HealthReportPageState extends State<HealthReportPage> {
   void _applyFilters() {
     List<CloudHealthReport> result = _allReports
         .where((r) =>
-            _filter == 'undeclared' ||
-            !(r.status == '未宣告' && r.data['sos'] == true))
+            _source == 'all' ||
+            (_source == 'mesh' ? r.hasMeshSource : !r.isMesh))
         .toList();
     if (_assistanceFilter != 'all')
       result = result
@@ -181,10 +230,7 @@ class _HealthReportPageState extends State<HealthReportPage> {
                 children: [
                   // 統計格同時是篩選（點一下就只看該狀態）
                   _buildStatsRow(
-                    total: _allReports
-                        .where((r) =>
-                            !(r.status == '未宣告' && r.data['sos'] == true))
-                        .length,
+                    total: _allReports.length,
                     safe: safeCount,
                     injured: injuredCount,
                     critical: criticalCount,
@@ -195,7 +241,7 @@ class _HealthReportPageState extends State<HealthReportPage> {
                   Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                          '已載入 ${_allReports.length - undeclaredCount} 份健康回報，另 $undeclaredCount 筆僅有求救資訊（非全庫）；目前顯示 ${_reports.length} 筆。傷患＝重傷＋輕傷。${_nextToken != null ? '尚有下一頁。' : ''}',
+                          '已載入 ${_allReports.length} 份一般／離線回報（非全庫），含 $undeclaredCount 筆未宣告求救；目前顯示 ${_reports.length} 筆。傷患回報＝重傷＋輕傷。${_nextToken != null ? '尚有下一頁。' : ''}',
                           style:
                               const TextStyle(color: _kTextSub, fontSize: 12))),
                   if (widget.showSearch) ...[
@@ -203,6 +249,31 @@ class _HealthReportPageState extends State<HealthReportPage> {
                     _buildSearchBar(),
                   ],
                   Wrap(spacing: 12, runSpacing: 4, children: [
+                    if (_mesh.any((r) => r.abnormal))
+                      TextButton(
+                          onPressed: () =>
+                              showMeshReports(context, abnormalOnly: true),
+                          child: Text(
+                              '異常回報紀錄 ${_mesh.where((r) => r.abnormal).length}')),
+                    DropdownButton<String>(
+                        value: _source,
+                        items: const [
+                          DropdownMenuItem(value: 'all', child: Text('所有來源')),
+                          DropdownMenuItem(
+                              value: 'online', child: Text('一般網路')),
+                          DropdownMenuItem(value: 'mesh', child: Text('離線中繼'))
+                        ],
+                        onChanged: (v) {
+                          setState(() => _source = v!);
+                          _applyFilters();
+                        }),
+                    if (_meshNext != null)
+                      TextButton(
+                          onPressed: () => _loadReports(more: true),
+                          child: const Text('載入更多離線回報')),
+                    if (_meshError != null)
+                      Text('離線回報讀取失敗：$_meshError',
+                          style: const TextStyle(color: Colors.red)),
                     DropdownButton<String>(
                         value: _assistanceFilter,
                         items: [
@@ -314,7 +385,7 @@ class _HealthReportPageState extends State<HealthReportPage> {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: _kRed.withValues(alpha: .18)),
             ),
-            child: Text('已載入傷患 $urgentCount 人',
+            child: Text('已載入傷患回報 $urgentCount 筆',
                 style: const TextStyle(
                     color: _kRed, fontSize: 12, fontWeight: FontWeight.w700)),
           ),
@@ -511,28 +582,37 @@ class _HealthReportPageState extends State<HealthReportPage> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(
-                child: Text(r.name.isNotEmpty ? r.name : '用戶 ${r.reporterId}',
-                    style: const TextStyle(
-                        color: _kTextMain,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                  child: Text(r.reporterId,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _kTextSub, fontSize: 14))),
-              const SizedBox(width: 8),
-              _statusBadge(r.status),
-              const SizedBox(width: 8),
-              Text(_fmt(r.reportTime),
-                  style: const TextStyle(color: _kTextSub, fontSize: 13)),
-            ]),
+            Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 160,
+                    child: Text(
+                        r.name.isNotEmpty ? r.name : '用戶 ${r.reporterId}',
+                        style: const TextStyle(
+                            color: _kTextMain,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                      width: 140,
+                      child: Text(r.reporterId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              const TextStyle(color: _kTextSub, fontSize: 14))),
+                  const SizedBox(width: 8),
+                  _statusBadge(r.status),
+                  AdminStatusTag(r.sourceLabel),
+                  const SizedBox(width: 8),
+                  Text(_fmt(r.reportTime),
+                      style: const TextStyle(color: _kTextSub, fontSize: 13)),
+                ]),
             const SizedBox(height: 4),
             Text(
               [
@@ -556,27 +636,42 @@ class _HealthReportPageState extends State<HealthReportPage> {
         Expanded(
             child: Align(
                 alignment: Alignment.centerRight,
-                child: HealthAssistance(
-                    key: ValueKey(r.reporterId),
-                    uid: r.reporterId,
-                    compact: true,
-                    initialData: r.data['assistance'] is Map
-                        ? Map<String, dynamic>.from(r.data['assistance'])
-                        : null,
-                    onDetails: () => _showDetail(r),
-                    onChanged: _handlingChanged))),
+                child: r.isMesh
+                    ? Wrap(spacing: 8, runSpacing: 6, children: [
+                        MeshHandling(
+                            report: MeshReport(r.data['mesh']),
+                            onDetails: () => showMeshDetail(
+                                context, MeshReport(r.data['mesh'])),
+                            compact: true,
+                            onChanged: _handlingChanged),
+                      ])
+                    : HealthAssistance(
+                        key: ValueKey(r.reporterId),
+                        uid: r.reporterId,
+                        compact: true,
+                        initialData: r.data['assistance'] is Map
+                            ? Map<String, dynamic>.from(r.data['assistance'])
+                            : null,
+                        onDetails: () => _showDetail(r),
+                        onChanged: _handlingChanged))),
       ]),
     );
   }
 
   // ── 詳情 Dialog ──────────────────────────────────────
   Future<void> _showDetail(CloudHealthReport r) async {
+    final pairedSources =
+        (r.data['meshSources'] as List? ?? []).cast<Map<String, dynamic>>();
     try {
       r = CloudHealthReport(Map<String, dynamic>.from(
           (await AdminApiClient.shared.post({
         'type': 'getFirebaseHealthReportById',
         'uid': r.reporterId
       }))['data']));
+      r.data['meshSources'] = [
+        for (final source in pairedSources)
+          if (meshMatchesVisibleCloud(MeshReport(source), r.data)) source
+      ];
     } catch (error) {
       if (mounted)
         ScaffoldMessenger.of(context)
@@ -636,6 +731,10 @@ class _HealthReportPageState extends State<HealthReportPage> {
                         const SizedBox(height: 3),
                         Row(children: [
                           _statusBadge(r.status),
+                          AdminStatusTag(r.sourceLabel),
+                          if (r.isMesh &&
+                              r.data['signatureStatus'] != 'signature_verified')
+                            const AdminStatusTag('未驗證'),
                           const SizedBox(width: 8),
                           Flexible(
                               child: Text('ID：${r.reporterId}',
@@ -694,6 +793,12 @@ class _HealthReportPageState extends State<HealthReportPage> {
                           : r.bloodType ?? '未提供'),
                 _dialogRow('狀態', _translateStatus(_normalizeStatus(r.status))),
                 _dialogRow('回報時間', taiwanTime(r.reportTime)),
+                _dialogRow('資料來源', r.sourceLabel),
+                for (final source in r.data['meshSources'] as List? ?? [])
+                  TextButton(
+                      onPressed: () => showMeshDetail(context,
+                          MeshReport(Map<String, dynamic>.from(source))),
+                      child: Text('查看離線中繼來源 ${source['reporterHandle']}')),
                 HealthAssistance(
                     uid: r.reporterId, onChanged: _handlingChanged),
                 _dialogRow('地點', _locationName(r)),

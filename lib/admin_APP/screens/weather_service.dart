@@ -83,7 +83,7 @@ class WeatherService {
 
         DateTime time;
         try {
-          time = DateTime.parse(info['OriginTime']?.toString() ?? '');
+          time = _cwaTime(info['OriginTime']);
         } catch (_) {
           throw const FormatException('WEATHER_TIME_INVALID');
         }
@@ -156,7 +156,7 @@ class WeatherService {
 
           DateTime time;
           try {
-            time = DateTime.parse(
+            time = _cwaTime(
               h['validTime']?['startTime']?.toString() ??
                   h['validTime']?['startCondition']?['startTime']?.toString() ??
                   '',
@@ -193,33 +193,37 @@ class WeatherService {
     try {
       final data = await _dataset('W-C0034-005');
 
-      final records = data['records']?['tropicalCyclones']?['tropicalCyclone']
-              as List<dynamic>? ??
-          [];
+      final container = data['records']?['TropicalCyclones'] ??
+          data['records']?['tropicalCyclones'];
+      final records = (container?['TropicalCyclone'] ??
+          container?['tropicalCyclone'] ??
+          []) as List<dynamic>;
 
       return records.map<DisasterAlert>((t) {
-        final name = t['cwaTyphoonName']?.toString() ??
+        final name = t['CwaTyphoonName']?.toString() ??
+            t['cwaTyphoonName']?.toString() ??
+            t['TyphoonName']?.toString() ??
             t['typhoonName']?.toString() ??
-            '颱風';
-
-        final fixes = t['fix'] as List<dynamic>? ?? [];
-        final latest = fixes.isNotEmpty ? fixes.last : {};
-
-        DateTime time;
-        try {
-          time = DateTime.parse(latest['fixTime']?.toString() ?? '');
-        } catch (_) {
+            '熱帶氣旋';
+        final fixes = (t['AnalysisData']?['Fix'] ??
+            t['analysisData']?['fix'] ??
+            t['fix'] ??
+            []) as List<dynamic>;
+        // Use observed analysis times, never future forecast positions.
+        final times =
+            fixes.map((f) => _cwaTime(f['DateTime'] ?? f['fixTime'])).toList();
+        if (times.isEmpty) {
           throw const FormatException('WEATHER_TIME_INVALID');
         }
-
+        final time = times.reduce((a, b) => a.isAfter(b) ? a : b);
         return DisasterAlert(
-          id: t['typhoonNo']?.toString() ?? 'TY_${time.millisecondsSinceEpoch}',
+          id: '${t['Year'] ?? t['year'] ?? time.year}_${t['CwaTyNo'] ?? t['cwaTyNo'] ?? t['typhoonNo'] ?? name}',
           type: DisasterType.typhoon,
-          title: '$name 颱風警報',
-          description: '颱風資料更新，請注意風雨與海面狀況。',
-          location: '台灣附近海域',
+          title: '$name 熱帶氣旋資料',
+          description: '氣象署來源分析資料，請核對資料時間；此資料不等同已發布颱風警報。',
+          location: '西北太平洋及南海',
           time: time,
-          severity: '重度',
+          severity: '資料',
           raw: Map<String, dynamic>.from(t),
         );
       }).toList();
@@ -227,6 +231,18 @@ class WeatherService {
       debugPrint('[WeatherService] 颱風 error: $e');
       rethrow;
     }
+  }
+
+  // CWA unzoned civil times are Taiwan UTC+08:00, independent of browser locale.
+  static DateTime _cwaTime(Object? value) {
+    var text = value?.toString().trim() ?? '';
+    if (text.isEmpty) throw const FormatException('WEATHER_TIME_INVALID');
+    if (!RegExp(r'(Z|[+-]\d{2}:?\d{2})$', caseSensitive: false)
+        .hasMatch(text)) {
+      text += '+08:00';
+    }
+    return DateTime.tryParse(text)?.toUtc() ??
+        (throw const FormatException('WEATHER_TIME_INVALID'));
   }
 
   static String _rainSeverity(String text) {

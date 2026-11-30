@@ -1,3 +1,4 @@
+import '../../core/api_config.dart';
 import '../services/admin_api_client.dart';
 import 'package:flutter/material.dart';
 import 'dashboard_page.dart';
@@ -124,7 +125,12 @@ class _LoginPageState extends State<LoginPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('管理員登入',
+          const Text(
+              ApiConfig.staging
+                  ? 'Staging 合成測試登入'
+                  : ApiConfig.liveReadonly
+                      ? '正式 Firebase 唯讀登入'
+                      : '管理員登入',
               style: TextStyle(
                   color: kTextMain, fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),

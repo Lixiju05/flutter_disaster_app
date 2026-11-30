@@ -1,3 +1,4 @@
+import '../../core/api_config.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'admin_list_style.dart';
@@ -188,13 +189,14 @@ class _HealthAssistanceState extends State<HealthAssistance> {
         linked?['resident']?['state'] != 'withdrawn';
     final label = sosHandlingLabel(status);
     final badge = AdminStatusTag(label, status: status);
-    final action = AdminListAction(
-        status == 'processing' ? (widget.compact ? '完成' : '完成處理') : '開始處理',
+    final action = AdminListAction(status == 'processing' ? '完成處理' : '開始處理',
         color: status == 'processing'
             ? const Color(0xFF16A34A)
             : const Color(0xFF2563EB),
         filled: status == 'processing',
-        onPressed: busy ? null : () => act(status == 'processing'));
+        onPressed: busy || widget.readOnly || ApiConfig.businessWritesDisabled
+            ? null
+            : () => act(status == 'processing'));
     if (widget.compact)
       return Column(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -233,11 +235,7 @@ class _HealthAssistanceState extends State<HealthAssistance> {
             if (aid?['applicable'] == false)
               const Text('無互助需求')
             else
-              Text('互助狀態：${{
-                    'waiting': '等待協助',
-                    'accepted': '協助中',
-                    'done': '協助完成'
-                  }[aid?['taskStatus']] ?? '未提供'}'),
+              Text('互助狀態：${mutualAidStatusLabel(aid)}'),
             HelperIdentity(aid: aid),
             if (aid?['taskStatus'] == 'done')
               const Text('協助者回報完成；管理端處理進度另行記錄。'),

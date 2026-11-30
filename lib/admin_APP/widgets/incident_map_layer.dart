@@ -34,14 +34,7 @@ class IncidentMapLayer extends StatelessWidget {
           },
       for (final h in health)
         if (['輕傷', '重傷'].contains(h['status']) &&
-            validCommunityGps(h['latitude'], h['longitude']) &&
-            !events.any((e) =>
-                e.residentState == 'active' &&
-                e.status != 'completed' &&
-                e.hasCoordinates &&
-                e.userId == h['uid'] &&
-                (e.lat! - (h['latitude'] as num)).abs() <= 1e-10 &&
-                (e.lng! - (h['longitude'] as num)).abs() <= 1e-10))
+            validCommunityGps(h['latitude'], h['longitude']))
           {
             'kind': 'health',
             'lat': h['latitude'],

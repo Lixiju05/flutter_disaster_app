@@ -1,7 +1,29 @@
+/// Android cloud task progress is independent of administrative handling.
+String mutualAidStatusLabel(Map? aid) {
+  final status = aid?['taskStatus'];
+  const labels = {
+    'waiting': '等待協助',
+    'accepted': '協助中',
+    'done': '協助完成',
+  };
+  if (labels.containsKey(status)) {
+    return status == 'waiting' && aid?['taskStatusDefaulted'] == true
+        ? '等待協助（舊版預設）'
+        : labels[status]!;
+  }
+  final raw = aid?['reportedTaskStatus'] ?? status;
+  if (raw is String && raw.isNotEmpty) {
+    final display = raw.length > 60 ? '${raw.substring(0, 60)}…' : raw;
+    return '未知互助狀態（$display）';
+  }
+  return '未提供互助進度';
+}
+
 String sosResidentLabel(String state) =>
     const {'active': '求救中', 'withdrawn': '用戶已撤回'}[state] ?? '未知求救狀態';
 String sosHandlingLabel(String state) =>
     const {
+      'untracked': '唯讀回報（未接入案件處理）',
       'pending': '待處理',
       'processing': '處理中',
       'completed': '已完成',
@@ -46,7 +68,15 @@ DateTime? cloudTime(Object? raw) =>
 class SosCase {
   final Map<String, dynamic> data;
   SosCase(this.data);
-  String get emergencyId => data['sosEventId'] as String;
+  bool get isMesh => data['sourceCollection'] == 'mesh_reports';
+  Map<String, dynamic>? get mesh =>
+      isMesh ? data['mesh'] as Map<String, dynamic> : null;
+  String get sourceLabel => isMesh ? '離線中繼' : '一般網路';
+  String get emergencyId => isMesh
+      ? data['snapshotKey'] as String
+      : (data['sourceCollection'] == 'health_reports'
+          ? data['reportDocumentId']
+          : data['sosEventId']) as String;
   String get userId => data['reporterUid'] as String;
   String get userName => data['name'] as String? ?? '';
   Map get resident => data['resident'] as Map;
@@ -80,9 +110,20 @@ class SosCase {
 class CloudHealthReport {
   final Map<String, dynamic> data;
   CloudHealthReport(this.data);
+  bool get isMesh => data['sourceCollection'] == 'mesh_reports';
+  bool get hasMeshSource =>
+      isMesh ||
+      (data['meshSources'] is List && (data['meshSources'] as List).isNotEmpty);
+  String get sourceLabel => isMesh
+      ? '離線中繼'
+      : hasMeshSource
+          ? '一般網路・離線中繼'
+          : '一般網路';
   String get reporterId => data['uid'] as String;
   String get name => data['name'] as String? ?? '';
-  String get status => data['status'] as String? ?? '未提供';
+  String get status => isMesh && data['signatureStatus'] != 'signature_verified'
+      ? '未驗證'
+      : data['status'] as String? ?? '未提供';
   String? get description => data['description'] as String?;
   DateTime? get reportTime => cloudTime(data['reportTime']);
   double? get lat => (data['latitude'] as num?)?.toDouble();

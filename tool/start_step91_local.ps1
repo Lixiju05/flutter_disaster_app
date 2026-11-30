@@ -1,11 +1,10 @@
 [CmdletBinding()]
-param([ValidateSet('Seed','Backend','Flutter')][string]$Mode='Backend',[switch]$AskPassword)
+param([ValidateSet('Seed','Backend','Flutter')][string]$Mode='Backend',[switch]$AskPassword,[ValidateSet(8086,8089)][int]$BackendPort=8086,[ValidateSet(8091,8094)][int]$WebPort=8091,[switch]$SnapshotHandling,[string]$Flutter='flutter',[string]$Dart='dart')
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $root=Split-Path $PSScriptRoot -Parent
-$flutter=Join-Path $env:USERPROFILE 'Flutter\flutter\bin\flutter.bat'
-$dart=Join-Path $env:USERPROFILE 'Flutter\flutter\bin\cache\dart-sdk\bin\dart.exe'
 $settings=@{
+MESH_REPORTS_ENABLED='true';
 FIREBASE_BUSINESS_EMULATOR_SERVER='true'; ADMIN_AUTH_MODE='firebase'; FIREBASE_ADMIN_ENABLED='true'; FIREBASE_ADMIN_ENV='emulator';
 FIREBASE_ENABLED='true'; FIREBASE_PROJECT_ID='demo-hucares-sos'; FIREBASE_ADMIN_PROJECT_ID='demo-hucares-sos'; FIREBASE_DATABASE_ID='puli-demo';
 FIREBASE_READ_ONLY='true'; NOTIFICATIONS_ENABLED='false'; FIRESTORE_WRITER_ENABLED='false'; FIREBASE_AUTH_API_KEY='synthetic-local-only';
@@ -15,6 +14,8 @@ SOS_ENABLED='true'; SOS_READS_ENABLED='true'; SOS_WRITES_ENABLED='true'; SOS_FIR
 SUPPLY_REQUEST_ISSUES_ENABLED='true'; HEALTH_HANDLING_ENABLED='true'; LOCAL_DEMO_DATASET='puli'; LOCAL_NOTIFICATIONS_ENABLED='true'; SUPPLY_ENABLED='true'; SUPPLY_READS_ENABLED='true'; SUPPLY_WRITES_ENABLED='true'; SUPPLY_SCOPE='project'
 }
 
+$settings['LOCAL_EMULATOR_HTTP_PORT']=[string]$BackendPort
+$settings['LOCAL_MESH_HANDLING_ENABLED']=if($SnapshotHandling){'true'}else{'false'}
 foreach($key in $settings.Keys){[Environment]::SetEnvironmentVariable($key,$settings[$key],'Process')}
 foreach($port in @(9098,9099)){$s=New-Object Net.Sockets.TcpClient;try{$s.Connect('127.0.0.1',$port)}finally{$s.Dispose()}}
 Set-Location -LiteralPath $root
@@ -37,11 +38,11 @@ if($Mode -eq 'Seed'){
  Write-Host "Protected local credential: $file"
  return
 }
-$targetPort=if($Mode -eq 'Backend'){8086}else{8091}
+$targetPort=if($Mode -eq 'Backend'){$BackendPort}else{$WebPort}
 $s=New-Object Net.Sockets.TcpClient
 try{try{$s.Connect('127.0.0.1',$targetPort);$occupied=$true}catch{$occupied=$false}}finally{$s.Dispose()}
 if($occupied){throw "Port $targetPort already in use. This script never stops it automatically."}
 if($Mode -eq 'Backend'){
  Push-Location admin_server
  try{& $dart --suppress-analytics run bin/firebase_business_emulator_server.dart}finally{Pop-Location}
-}else{& $flutter run --no-pub -d web-server --web-hostname 127.0.0.1 --web-port 8091 --dart-define=API_BASE_URL=http://127.0.0.1:8086 --dart-define=ADMIN_FIREBASE_PROJECT=demo-hucares-sos}
+}else{& $flutter run --no-pub -d web-server --web-hostname 127.0.0.1 --web-port $WebPort --dart-define=API_BASE_URL=http://127.0.0.1:$BackendPort --dart-define=ADMIN_FIREBASE_PROJECT=demo-hucares-sos --dart-define=LOCAL_MESH_HANDLING_ENABLED=$($SnapshotHandling.IsPresent.ToString().ToLowerInvariant())}

@@ -1,5 +1,7 @@
 // LOCAL ONLY opt-in end-to-end HTTP test. No ADC, SQLite or cloud fallback.
 import 'dart:convert';
+import 'dart:io';
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,12 +17,46 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final client = http.Client();
     addTearDown(client.close);
+    final dart = Platform.environment['STEP9_DART_EXECUTABLE'];
+    if (dart == null || !File(dart).existsSync())
+      throw StateError('Explicit test Dart executable required');
+    final process = await Process.start(
+        dart,
+        [
+          '--suppress-analytics',
+          'run',
+          'test/support/step107_ui_http_fixture.dart'
+        ],
+        workingDirectory: 'admin_server');
+    final ready = Completer<int>();
+    final stdoutSubscription = process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen((line) {
+      final match = RegExp(r'^TEST_READY_PORT=(\d+)$').firstMatch(line);
+      if (match != null && !ready.isCompleted)
+        ready.complete(int.parse(match[1]!));
+    });
+    final stderrSubscription = process.stderr.listen((_) {});
+    addTearDown(() async {
+      process.kill();
+      await process.exitCode.timeout(const Duration(seconds: 10));
+      await stdoutSubscription.cancel();
+      await stderrSubscription.cancel();
+    });
+    process.exitCode.then((_) {
+      if (!ready.isCompleted)
+        ready.completeError(
+            StateError('Local HTTP fixture exited before ready'));
+    });
+    final apiPort = await ready.future.timeout(const Duration(seconds: 45));
+    final apiBase = 'http://127.0.0.1:$apiPort';
     final prefix = 'ui9test-${const Uuid().v4()}';
     Future<Map<String, dynamic>> post(
         String url, Map<String, dynamic> body) async {
       final uri = Uri.parse(url);
       expect(uri.host, '127.0.0.1');
-      expect([8086, 9098, 9099], contains(uri.port));
+      expect([apiPort, 9098, 9099], contains(uri.port));
       final r = await client.post(uri,
           headers: {
             'Content-Type': 'application/json',
@@ -140,8 +176,8 @@ void main() {
         'http://127.0.0.1:9099/v1/projects/demo-hucares-sos/databases/(default)/documents:commit',
         {'writes': writes});
     final session = AdminSession(client: client);
-    final api = AdminApiClient(
-        client: client, session: session, baseUrl: 'http://127.0.0.1:8086');
+    final api =
+        AdminApiClient(client: client, session: session, baseUrl: apiBase);
     await session.login(email, password, api: api);
     expect(session.signedIn, true);
     final repo = CloudAdminRepository(api: api);

@@ -258,8 +258,25 @@ Future<void> serveRequests(
 
 ///共用：CORS Header
 
+/// Set only by the separate staging process; legacy entry points keep defaults.
+String? stagingCorsOrigin;
+Set<String>? deploymentCorsOrigins;
+
 void setCorsHeaders(HttpRequest request) {
-  request.response.headers.set('Access-Control-Allow-Origin', '*');
+  if (deploymentCorsOrigins != null) {
+    final origin = request.headers.value('origin');
+    if (origin != null && deploymentCorsOrigins!.contains(origin)) {
+      request.response.headers.set('Access-Control-Allow-Origin', origin);
+    } else {
+      request.response.headers.removeAll('Access-Control-Allow-Origin');
+    }
+    request.response.headers.set('Vary', 'Origin');
+  } else {
+    request.response.headers.set(
+      'Access-Control-Allow-Origin',
+      stagingCorsOrigin ?? '*',
+    );
+  }
 
   request.response.headers.set(
     'Access-Control-Allow-Methods',
@@ -908,7 +925,13 @@ Future<void> handleFirestoreSupply(
         ...result
       else ...{
         'data': result,
-        'message': '操作已確認，請重新查詢最新庫存',
+        'message':
+            const {
+              'startMeshReportProcessing',
+              'completeMeshReportProcessing',
+            }.contains(input['type'])
+            ? '操作已確認，請重新查詢回報處理紀錄'
+            : '操作已確認，請重新查詢最新庫存',
       },
     });
   } on SupplyException catch (error) {

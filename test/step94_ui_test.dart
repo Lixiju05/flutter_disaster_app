@@ -44,7 +44,7 @@ void main() {
   }
   for (final sample in [
     ('pending', '輕傷', false, false, '開始處理'),
-    ('processing', '重傷', false, false, '完成'),
+    ('processing', '重傷', false, false, '完成處理'),
     ('completed', '輕傷', false, false, null),
     ('pending', '安全', false, false, null),
     ('pending', '輕傷', true, true, null),
@@ -74,8 +74,8 @@ void main() {
       expect(find.text('詳情'), findsOneWidget);
       expect(find.text('開始處理'),
           sample.$5 == '開始處理' ? findsOneWidget : findsNothing);
-      expect(
-          find.text('完成'), sample.$5 == '完成' ? findsOneWidget : findsNothing);
+      expect(find.text('完成處理'),
+          sample.$5 == '完成處理' ? findsOneWidget : findsNothing);
       expect(t.takeException(), null);
     });
   }
@@ -155,7 +155,7 @@ void main() {
     expect(commands.first['sosEventId'], 'event');
     expect(commands.first.containsKey('reportRevision'), false);
     expect(changed, 1);
-    expect(find.text('完成'), findsOneWidget);
+    expect(find.text('完成處理'), findsOneWidget);
     expect(t.takeException(), null);
   });
   testWidgets(
@@ -167,18 +167,23 @@ void main() {
         client: MockClient((r) async => http.Response(
             jsonEncode({
               'success': true,
-              'data': [
-                {
-                  'pledgeId': 'p',
-                  'userName': '虛構捐贈者',
-                  'itemName': '飲水',
-                  'qty': 3,
-                  'unit': '瓶',
-                  'status': 'delivered',
-                  'receipt': {'status': 'pending', 'version': 0}
-                }
-              ],
-              'nextPageToken': 'next'
+              'data': jsonDecode(r.body)['type'] == 'getMeshSupplyPackets'
+                  ? []
+                  : [
+                      {
+                        'pledgeId': 'p',
+                        'userName': '虛構捐贈者',
+                        'itemName': '飲水',
+                        'qty': 3,
+                        'unit': '瓶',
+                        'status': 'delivered',
+                        'receipt': {'status': 'pending', 'version': 0}
+                      }
+                    ],
+              'nextPageToken':
+                  jsonDecode(r.body)['type'] == 'getMeshSupplyPackets'
+                      ? null
+                      : 'next'
             }),
             200,
             headers: {'content-type': 'application/json'})));

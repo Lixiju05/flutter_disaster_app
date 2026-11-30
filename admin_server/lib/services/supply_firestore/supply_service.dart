@@ -1,3 +1,7 @@
+import '../firebase/mesh_handling_service.dart';
+import '../firebase/mesh_report_reader.dart';
+import 'firestore_supply_store.dart';
+import 'mesh_supply_reader.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import '../firebase/firebase_admin_auth.dart';
@@ -5,6 +9,10 @@ import '../../core/models/report_location.dart';
 import 'supply_store.dart';
 
 const supplyReadTypes = {
+  ...meshReadTypes,
+  'getMeshReportHandling',
+  'getMeshReportActions',
+  'getMeshSupplyPackets',
   'getInventory',
   'getStationInventory',
   'getInventoryById',
@@ -17,6 +25,8 @@ const supplyReadTypes = {
   'getSupplyRequestActions',
 };
 const supplyWriteTypes = {
+  'startMeshReportProcessing',
+  'completeMeshReportProcessing',
   'confirmSupplyPledgeReceipt',
   'addInventory',
   'updateStock',
@@ -297,8 +307,8 @@ String supplyEffectiveStatus(
   if (pledge) {
     if (record?.data['status'] == 'received') return 'received';
     return const {
-          'pledged': 'pledged',
-          'delivered': 'delivered',
+          'pledged': 'awaiting_receipt',
+          'delivered': 'awaiting_receipt',
           'cancelled': 'cancelled',
         }[d.data['status']] ??
         'unknown';
@@ -312,9 +322,17 @@ class FirestoreSupplyService {
   final SupplyStore store;
   final FirebaseAdminAuth auth;
   final bool readsEnabled, writesEnabled, requestIssueTracking;
+  final bool meshReadsEnabled;
+  final bool localMeshHandlingEnabled;
+  final bool controlledStagingMeshHandling;
+  final MeshSource? meshSource;
   FirestoreSupplyService(
     this.store,
     this.auth, {
+    this.meshReadsEnabled = false,
+    this.localMeshHandlingEnabled = false,
+    this.controlledStagingMeshHandling = false,
+    this.meshSource,
     this.readsEnabled = false,
     this.writesEnabled = false,
     this.requestIssueTracking = false,
@@ -406,6 +424,51 @@ class FirestoreSupplyService {
     Map<String, dynamic> input,
   ) async {
     final type = input['type'];
+    if (meshHandlingTypes.contains(type)) {
+      if (!meshReadsEnabled || !readsEnabled)
+        throw const SupplyException(503, 'MESH_READS_DISABLED');
+      final source =
+          meshSource ??
+          (store is FirestoreSupplyStore
+              ? FirestoreMeshSource(store as FirestoreSupplyStore)
+              : null);
+      if (source == null)
+        throw const SupplyException(503, 'MESH_SOURCE_DISABLED');
+      final local =
+          store is FirestoreSupplyStore &&
+          (store as FirestoreSupplyStore).emulator.toString() ==
+              'http://127.0.0.1:9099' &&
+          (store as FirestoreSupplyStore).project.startsWith('demo-');
+      final result = await MeshHandlingService(
+        store,
+        MeshReportReader(source),
+        auth,
+        localWritesApproved:
+            writesEnabled &&
+            (localMeshHandlingEnabled && local ||
+                controlledStagingMeshHandling &&
+                    store is FirestoreSupplyStore &&
+                    (store as FirestoreSupplyStore).project ==
+                        'hucares-staging' &&
+                    (store as FirestoreSupplyStore).emulator == null),
+      ).execute(bearer, input);
+      return supplyReadTypes.contains(type) ? {'data': result} : result;
+    }
+    if (meshReadTypes.contains(type)) {
+      await auth.authenticate(bearer, permission: 'health.read');
+      if (!meshReadsEnabled || !readsEnabled)
+        throw const SupplyException(503, 'MESH_READS_DISABLED');
+      final source =
+          meshSource ??
+          (store is FirestoreSupplyStore
+              ? FirestoreMeshSource(store as FirestoreSupplyStore)
+              : null);
+      if (source == null)
+        throw const SupplyException(503, 'MESH_SOURCE_DISABLED');
+      final result = await MeshReportReader(source).read(input);
+      await auth.authenticate(bearer, permission: 'health.read');
+      return result;
+    }
     final reading = supplyReadTypes.contains(type);
     final permission = reading || type == 'getSupplyRequestReviews'
         ? 'supply.read'
@@ -454,6 +517,9 @@ class FirestoreSupplyService {
   }
 
   Future<Map<String, Object?>> read(Map<String, dynamic> input) async {
+    if (input['type'] == 'getMeshSupplyPackets') {
+      return MeshSupplyReader(store).read(input);
+    }
     keys(input, {
       'type',
       'limit',
@@ -465,6 +531,7 @@ class FirestoreSupplyService {
       'receiverAdminId',
       'stationId',
       'handlingStatus',
+      'receiptStatus',
     });
     final type = input['type'];
     final collection =
@@ -503,6 +570,16 @@ class FirestoreSupplyService {
         : <String>{};
     if (input.containsKey('status') &&
         !allowedStatus.contains(input['status'])) {
+      throw const SupplyException(400, 'SUPPLY_STATUS_INVALID');
+    }
+    if (input.containsKey('receiptStatus') &&
+        (collection != 'supply_pledges' ||
+            !{
+              'awaiting_receipt',
+              'received',
+              'cancelled',
+              'unknown',
+            }.contains(input['receiptStatus']))) {
       throw const SupplyException(400, 'SUPPLY_STATUS_INVALID');
     }
     if (input.containsKey('handlingStatus') &&
@@ -640,9 +717,16 @@ class FirestoreSupplyService {
         : <String, SupplyDocument?>{};
     final data = [
       for (final doc in visible)
-        if (!input.containsKey('handlingStatus') ||
-            supplyEffectiveStatus(doc, handling[doc.id], pledge: false) ==
-                input['handlingStatus'])
+        if ((!input.containsKey('handlingStatus') ||
+                supplyEffectiveStatus(doc, handling[doc.id], pledge: false) ==
+                    input['handlingStatus']) &&
+            (!input.containsKey('receiptStatus') ||
+                supplyEffectiveStatus(
+                      doc,
+                      pledgeReceipts[doc.id],
+                      pledge: true,
+                    ) ==
+                    input['receiptStatus']))
           {
             ...convert(doc),
             if (collection == 'supply_requests' ||
@@ -676,7 +760,8 @@ class FirestoreSupplyService {
       if (history ||
           input.containsKey('status') ||
           input.containsKey('itemId') ||
-          input.containsKey('handlingStatus'))
+          input.containsKey('handlingStatus') ||
+          input.containsKey('receiptStatus'))
         'filterScope': 'source_page',
     };
   }
@@ -833,6 +918,7 @@ class FirestoreSupplyService {
         if (version != receiptState['version'] || previousReceipt != null) {
           throw const SupplyException(409, 'PLEDGE_RECEIPT_CONFLICT');
         }
+        // Physical receipt is an independent administrator decision, not a resident delivery update.
         if (!{'pledged', 'delivered'}.contains(pledge.data['status'])) {
           throw const SupplyException(409, 'PLEDGE_RESIDENT_STATE_CONFLICT');
         }

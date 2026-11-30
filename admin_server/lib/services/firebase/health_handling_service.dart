@@ -455,8 +455,20 @@ class HealthHandlingService {
                 helper != null
           ? true
           : null,
-      'taskStatus':
-          {'waiting', 'accepted', 'done'}.contains(d.data['taskStatus'])
+      // Keep unexpected legacy identifiers/statuses visible without treating them
+      // as a verified UID or inventing an Android task transition.
+      'helperId': helper is String || helper is num || helper is bool
+          ? helper
+          : null,
+      'reportedTaskStatus': d.data['taskStatus'] is String
+          ? d.data['taskStatus']
+          : null,
+      // Android taskStatusFromRaw and Rules default legacy missing state to
+      // waiting. Mark that derivation; explicit unknown values stay unknown.
+      'taskStatusDefaulted': d.data['taskStatus'] == null,
+      'taskStatus': d.data['taskStatus'] == null
+          ? 'waiting'
+          : {'waiting', 'accepted', 'done'}.contains(d.data['taskStatus'])
           ? d.data['taskStatus']
           : null,
       'helperUid': supplyId(helper) ? helper : null,

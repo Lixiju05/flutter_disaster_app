@@ -77,6 +77,8 @@ Future<FirestoreSupplyService?> createFirestoreSupplyService(
       auth,
       readsEnabled: reads,
       writesEnabled: writes,
+      meshReadsEnabled: env['MESH_REPORTS_ENABLED'] == 'true',
+      localMeshHandlingEnabled: local && flag('LOCAL_MESH_HANDLING_ENABLED'),
       requestIssueTracking: flag('SUPPLY_REQUEST_ISSUES_ENABLED'),
     );
   } catch (_) {

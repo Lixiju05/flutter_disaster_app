@@ -1,3 +1,7 @@
+import '../../core/models/mesh_report.dart';
+import '../widgets/mesh_handling.dart';
+import '../widgets/mesh_reports_panel.dart';
+import '../../core/api_config.dart';
 import '../widgets/admin_list_style.dart';
 import '../widgets/sos_action_history.dart';
 import '../widgets/rescue_confirmation_dialog.dart';
@@ -36,13 +40,16 @@ class EmergencyPage extends StatefulWidget {
 class _EmergencyPageState extends State<EmergencyPage> {
   String _filter = '全部';
   String _searchQuery = '';
+  String _source = 'all';
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-        () => context.read<EmergencyViewModel>().loadEmergencies());
+    final vm = context.read<EmergencyViewModel>();
+    Future.microtask(() {
+      if (mounted) vm.loadEmergencies();
+    });
   }
 
   @override
@@ -187,6 +194,8 @@ class _EmergencyPageState extends State<EmergencyPage> {
     final resolved = all.where((e) => e.displayStatus == 'completed').length;
     final q = _searchQuery.trim().toLowerCase();
     final filtered = all.where((e) {
+      if (_source == 'online' && e.isMesh || _source == 'mesh' && !e.isMesh)
+        return false;
       if (_filter == '待處理') {
         if (e.displayStatus != 'pending') return false;
       } else if (_filter == '處理中') {
@@ -197,7 +206,11 @@ class _EmergencyPageState extends State<EmergencyPage> {
         if (e.displayStatus != 'withdrawn') return false;
       }
       if (q.isEmpty) return true;
-      return e.emergencyId.toLowerCase().contains(q) ||
+      return (e.isMesh &&
+              (e.mesh?['reporterHandle'] as String? ?? '')
+                  .toLowerCase()
+                  .contains(q)) ||
+          e.emergencyId.toLowerCase().contains(q) ||
           e.userName.toLowerCase().contains(q) ||
           e.userId.toLowerCase().contains(q) ||
           e.phone.toLowerCase().contains(q);
@@ -219,13 +232,47 @@ class _EmergencyPageState extends State<EmergencyPage> {
           children: [
             _buildHeader(vm, pending),
             Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Wrap(spacing: 12, children: [
+                  DropdownButton<String>(
+                      value: _source,
+                      items: const [
+                        DropdownMenuItem(value: 'all', child: Text('所有來源')),
+                        DropdownMenuItem(value: 'online', child: Text('一般網路')),
+                        DropdownMenuItem(value: 'mesh', child: Text('離線中繼'))
+                      ],
+                      onChanged: (v) => setState(() => _source = v!)),
+                  if (vm.meshReports.any((r) => r.abnormal))
+                    TextButton(
+                        onPressed: () =>
+                            showMeshReports(context, abnormalOnly: true),
+                        child: const Text('異常回報紀錄')),
+                  if (vm.meshNextPage != null)
+                    TextButton(
+                        onPressed: () => vm.loadEmergencies(more: true),
+                        child: const Text('載入更多離線回報')),
+                  if (vm.meshError != null)
+                    Text('離線資料讀取失敗：${vm.meshError}',
+                        style: const TextStyle(color: Colors.red)),
+                  const Text('統計為已載入紀錄；跨來源未證實同一求救週期時分別保留。'),
+                ])),
+            Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 統計格同時是篩選（點一下就只看該狀態）
-                  _buildStatsBar(all.length, pending, processing, resolved,
-                      all.where((e) => e.displayStatus == 'withdrawn').length),
+                  if (ApiConfig.liveReadonly)
+                    Text('已載入 ${all.length} 筆健康 SOS 回報；處理狀態未接入')
+                  else
+                    _buildStatsBar(
+                        all.length,
+                        pending,
+                        processing,
+                        resolved,
+                        all
+                            .where((e) => e.displayStatus == 'withdrawn')
+                            .length),
                   const SizedBox(height: 12),
                   _buildSearchBar(),
                   const SizedBox(height: 12),
@@ -248,7 +295,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
 
   Widget _buildHeader(EmergencyViewModel vm, int pending) {
     return PageHeader(
-      title: '緊急事件',
+      title: ApiConfig.liveReadonly ? '緊急事件（健康 SOS 唯讀）' : '緊急事件',
       subtitle: 'EMERGENCY MANAGEMENT',
       badges: [
         if (pending > 0) _tag('待處理 $pending 件', _kOrange),
@@ -367,7 +414,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
   }
 
   Widget _buildList(EmergencyViewModel vm, List<SosCase> filtered) {
-    if (vm.isLoading) {
+    if (vm.isLoading && vm.emergencies.isEmpty) {
       return const Center(
           child: CircularProgressIndicator(color: _kBlue, strokeWidth: 2.5));
     }
@@ -481,7 +528,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: _kTextSub, fontSize: 14))),
               const SizedBox(width: 8),
-              _tag(statusLabel, color),
+              _tag(e.sourceLabel, _kBlue),
               const SizedBox(width: 8),
               Text(_ago(e.sentAt),
                   style: const TextStyle(color: _kTextSub, fontSize: 13)),
@@ -497,18 +544,35 @@ class _EmergencyPageState extends State<EmergencyPage> {
         ),
         const SizedBox(width: 12),
         // 操作：詳情（地圖已內含在詳情裡）／ 待處理→開始處理 ／ 處理中→完成
-        _outlineBtn('詳情', _kBlue, () => _showEmergencyDetail(e)),
-        if (!isResolved &&
-            !isProcessing &&
-            e.residentState == 'active' &&
-            !vm.busy) ...[
-          const SizedBox(width: 8),
-          _outlineBtn('開始處理', _kBlue, () => _confirmProcessing(e, vm)),
-        ],
-        if (isProcessing && e.residentState == 'active' && !vm.busy) ...[
-          const SizedBox(width: 8),
-          _filledBtn('完成', _kGreen, () => _confirmHandle(e, vm)),
-        ],
+        Flexible(
+            child: Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (e.isMesh)
+                        MeshHandling(
+                            report: MeshReport(e.mesh!),
+                            compact: true,
+                            onDetails: () => _showEmergencyDetail(e),
+                            onChanged: () => vm.loadEmergencies())
+                      else ...[
+                        _tag(statusLabel, color),
+                        _outlineBtn(
+                            '詳情', _kBlue, () => _showEmergencyDetail(e)),
+                        if (!isResolved && e.residentState == 'active')
+                          AdminListAction(isProcessing ? '完成處理' : '開始處理',
+                              filled: isProcessing,
+                              color: isProcessing ? _kGreen : _kBlue,
+                              onPressed: vm.busy
+                                  ? null
+                                  : () => isProcessing
+                                      ? _confirmHandle(e, vm)
+                                      : _confirmProcessing(e, vm)),
+                      ]
+                    ]))),
       ]),
     );
   }
@@ -525,15 +589,24 @@ class _EmergencyPageState extends State<EmergencyPage> {
   /// 白底外框按鈕（同用戶管理的「詳情」）
   static Widget _outlineBtn(String text, Color color, VoidCallback onTap) =>
       AdminListAction(text, color: color, onPressed: onTap);
-  static Widget _filledBtn(String text, Color color, VoidCallback onTap) =>
-      AdminListAction(text, color: color, onPressed: onTap, filled: true);
 
   // ── 詳情 Dialog ─────────────────────────────────────────────
   Future<void> _showEmergencyDetail(SosCase e) async {
+    if (e.isMesh) {
+      await showMeshDetail(context, MeshReport(e.mesh!));
+      if (mounted) await context.read<EmergencyViewModel>().loadEmergencies();
+      return;
+    }
     try {
-      e = SosCase(Map<String, dynamic>.from((await AdminApiClient.shared.post(
-              {'type': 'getSosEventById', 'sosEventId': e.emergencyId}))['data']
-          ['event']));
+      e = SosCase(Map<String, dynamic>.from((await AdminApiClient.shared.post({
+        'type': ApiConfig.liveReadonly
+            ? 'getReadonlySosReportById'
+            : 'getSosEventById',
+        if (ApiConfig.liveReadonly)
+          'uid': e.emergencyId
+        else
+          'sosEventId': e.emergencyId
+      }))['data']['event']));
     } catch (error) {
       if (mounted)
         ScaffoldMessenger.of(context)
@@ -671,10 +744,13 @@ class _EmergencyPageState extends State<EmergencyPage> {
                           e.data['profile']?['emergencyContactPhone']
                                   ?.toString() ??
                               '未提供'),
-                      _emRow('SOS 編號', e.emergencyId),
+                      _emRow(ApiConfig.liveReadonly ? '健康文件 UID' : 'SOS 編號',
+                          e.emergencyId),
                       _emRow('用戶求救狀態', sosResidentLabel(e.residentState)),
                       TextButton(
-                          onPressed: () => _showActions(e.emergencyId),
+                          onPressed: ApiConfig.liveReadonly
+                              ? null
+                              : () => _showActions(e.emergencyId),
                           child: const Text('操作歷史')),
                       const SizedBox(height: 4),
                       _emSection('事件資訊'),
@@ -689,8 +765,15 @@ class _EmergencyPageState extends State<EmergencyPage> {
                       if (!e.hasCoordinates) _emRow('GPS', '未知；未以預設座標替代'),
                       _emRow('傳輸跳數（未提供）', '${e.hopCount}'),
                       _emRow('發送時間', _fmtTime(e.sentAt)),
-                      MutualAidSummary(uid: e.userId, reportId: e.emergencyId),
-                      SosActionHistory(eventId: e.emergencyId),
+                      MutualAidSummary(
+                          uid: e.userId,
+                          reportId: ApiConfig.liveReadonly
+                              ? (e.data['reportId'] as String? ?? '')
+                              : e.emergencyId),
+                      ApiConfig.liveReadonly
+                          ? const Text(
+                              '來源：health_reports 最新回報；不是獨立 SOS 案件，未接入操作歷史。')
+                          : SosActionHistory(eventId: e.emergencyId),
                       if (e.receivedAt != null)
                         _emRow('案件建立時間', _fmtTime(e.receivedAt!)),
                       const SizedBox(height: 4),

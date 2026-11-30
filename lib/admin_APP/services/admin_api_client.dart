@@ -1,9 +1,12 @@
+import '../../core/hosted_capability.dart';
+import '../../core/presentation_mode.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api_config.dart';
+import '../../core/hosted_admin_config.dart';
 import 'reverse_geocoding_client.dart' show AdminApiSession;
 
 class AdminApiError implements Exception {
@@ -13,6 +16,10 @@ class AdminApiError implements Exception {
   @override
   String toString() => switch (status) {
         401 => '登入已失效，請重新登入（$code）',
+        403 when code == 'LIVE_READONLY_OPERATION_DISABLED' => '正式唯讀環境尚未接入此功能',
+        403 when code == 'LIVE_READONLY_WRITE_DISABLED' => '正式唯讀模式禁止資料異動',
+        403 when code == 'STAGING_WRITE_SCOPE_APPROVAL_REQUIRED' =>
+          'Staging 尚未核准此寫入範圍，請先完成測試設定。',
         403 => '沒有此操作權限（$code）',
         409 when code == 'SUPPLY_REQUEST_NOT_FULLY_ISSUED' =>
           '尚有剩餘需求，請先確認實際出庫後再完成',
@@ -24,7 +31,8 @@ class AdminApiError implements Exception {
 }
 
 /// Backend verifies every ID token/account/role; never stores passwords or logs bodies.
-/// This integration is explicitly local Auth Emulator only; no live Auth fallback.
+/// Explicit hosted/local/staging profiles keep separate guarded Auth endpoints.
+/// Authentication failure never falls back to another profile or SQLite.
 class AdminSession extends ChangeNotifier {
   static final instance = AdminSession();
   final http.Client transport;
@@ -44,6 +52,29 @@ class AdminSession extends ChangeNotifier {
   Future<Map<String, dynamic>> _auth(
       String operation, Map<String, dynamic> body,
       {bool refresh = false}) async {
+    if (HostedAdminConfig.enabled) {
+      HostedAdminConfig.validate(ApiConfig.baseUrl);
+      final result = await AdminApiClient(client: transport, session: this)
+          .post({
+        'type': 'cloudAuth',
+        'operation': refresh ? 'refresh' : operation,
+        'data': body
+      }, authenticated: false);
+      return Map<String, dynamic>.from(result['data'] as Map);
+    }
+    if (ApiConfig.staging) {
+      if (ApiConfig.liveReadonly ||
+          ApiConfig.baseUrl != 'http://127.0.0.1:8088') {
+        throw const AdminApiError(503, 'STAGING_ENDPOINT_REQUIRED');
+      }
+      final result =
+          await AdminApiClient(client: transport, session: this).post({
+        'type': 'stagingAuth',
+        'operation': refresh ? 'refresh' : operation,
+        'data': body,
+      }, authenticated: false);
+      return Map<String, dynamic>.from(result['data'] as Map);
+    }
     const project = String.fromEnvironment('ADMIN_FIREBASE_PROJECT',
         defaultValue: 'demo-hucares-sos');
     if (project != 'demo-hucares-sos')
@@ -70,6 +101,31 @@ class AdminSession extends ChangeNotifier {
     await logout();
     final epoch = generation;
     try {
+      if (ApiConfig.liveReadonly && !HostedAdminConfig.enabled) {
+        if ((api?.baseUrl ?? ApiConfig.baseUrl) != 'http://127.0.0.1:8087') {
+          throw const AdminApiError(503, 'LIVE_READONLY_ENDPOINT_REQUIRED');
+        }
+        final result = await (api ?? AdminApiClient(session: this)).post(
+            {'type': 'login', 'username': email, 'password': password},
+            authenticated: false);
+        if (epoch != generation ||
+            result['authSource'] != 'firebase' ||
+            result['readOnly'] != true ||
+            result['token'] is! String ||
+            result['adminUid'] is! String) {
+          throw const AdminApiError(401, 'LIVE_READONLY_LOGIN_REJECTED');
+        }
+        AdminApiSession.token = result['token'];
+        uid = result['adminUid'];
+        permissions = (result['permissions'] as List)
+            .cast<String>()
+            .where((p) => p.endsWith('.read'))
+            .toSet();
+        _refresh = null;
+        _expires = DateTime.tryParse('${result['expiresAt']}') ?? now();
+        notifyListeners();
+        return;
+      }
       final auth = await _auth('signInWithPassword',
           {'email': email, 'password': password, 'returnSecureToken': true});
       final token = auth['idToken'];
@@ -88,6 +144,12 @@ class AdminSession extends ChangeNotifier {
       _refresh = auth['refreshToken'] as String;
       _expires = now()
           .add(Duration(seconds: int.tryParse('${auth['expiresIn']}') ?? 3600));
+      if (HostedCapability.profile) {
+        final cap = await (api ?? AdminApiClient(session: this))
+            .post({'type': 'getDeploymentCapabilities'});
+        HostedCapability.install(
+            Map<String, dynamic>.from(cap['data'] as Map), uid!);
+      }
       notifyListeners();
     } catch (_) {
       await logout();
@@ -99,6 +161,10 @@ class AdminSession extends ChangeNotifier {
     if (!signedIn) throw const AdminApiError(401, 'ADMIN_SESSION_REQUIRED');
     if (_expires != null &&
         now().isAfter(_expires!.subtract(const Duration(minutes: 2)))) {
+      if (ApiConfig.liveReadonly && !HostedAdminConfig.enabled) {
+        await logout(notice: '正式唯讀登入已到期，請重新登入。');
+        throw const AdminApiError(401, 'ADMIN_SESSION_EXPIRED');
+      }
       await (_refreshing ??= _update().whenComplete(() => _refreshing = null));
     }
     if (!signedIn) throw const AdminApiError(401, 'ADMIN_SESSION_REQUIRED');
@@ -123,8 +189,15 @@ class AdminSession extends ChangeNotifier {
       _refresh = result['refresh_token'] as String? ?? _refresh;
       _expires = now().add(
           Duration(seconds: int.tryParse('${result['expires_in']}') ?? 3600));
+    } on AdminApiError catch (e) {
+      // A temporary refresh outage does not revoke the existing identity.
+      // token() still requires refresh and never returns an expired Token.
+      if (epoch == generation && {401, 403}.contains(e.status)) {
+        await logout(notice: '登入憑證已失效，請重新登入。');
+      }
+      rethrow;
     } catch (_) {
-      if (epoch == generation) await logout(notice: '登入憑證已失效，請重新登入。');
+      // Preserve refresh material for a later retry; do not bypass auth.
       rethrow;
     }
   }
@@ -132,6 +205,8 @@ class AdminSession extends ChangeNotifier {
   Future<void> logout({String? notice}) async {
     authNotice = notice;
     generation++;
+    PresentationMode.reset();
+    HostedCapability.clear();
     AdminApiSession.token = null;
     uid = null;
     _refresh = null;
@@ -146,6 +221,9 @@ class AdminSession extends ChangeNotifier {
 }
 
 class AdminApiClient {
+  // Several visible rows read progress at once. Bound HTTP concurrency below
+  // the backend's four-request business pool; never retry writes automatically.
+  static final Map<String, _ApiSlots> _slots = {};
   static AdminApiClient shared = AdminApiClient();
   final http.Client transport;
   final AdminSession session;
@@ -158,17 +236,54 @@ class AdminApiClient {
         session = session ?? AdminSession.instance;
   Future<Map<String, dynamic>> post(Map<String, dynamic> body,
       {bool authenticated = true}) async {
+    if (ApiConfig.businessWritesDisabled &&
+        authenticated &&
+        !((body['type'] as String? ?? '').startsWith('get') ||
+            (body['type'] as String? ?? '').startsWith('search'))) {
+      throw AdminApiError(
+          403,
+          ApiConfig.staging
+              ? 'STAGING_WRITE_SCOPE_APPROVAL_REQUIRED'
+              : 'LIVE_READONLY_WRITE_DISABLED');
+    }
+    if (HostedAdminConfig.enabled) {
+      try {
+        HostedAdminConfig.validate(baseUrl);
+      } on FormatException {
+        throw const AdminApiError(503, 'DEPLOYMENT_WEB_CONFIGURATION_REQUIRED');
+      }
+    }
     final epoch = session.generation;
+    final isWrite = authenticated &&
+        !(('${body['type']}').startsWith('get') ||
+            ('${body['type']}').startsWith('search'));
+    if (HostedCapability.profile &&
+        isWrite &&
+        body['type'] != 'commitHostedNotice') {
+      try {
+        body = HostedCapability.operation(body);
+      } on FormatException catch (e) {
+        throw AdminApiError(403, '${e.message}');
+      }
+    }
     try {
       final token = authenticated ? await session.token() : null;
-      final response = await transport
-          .post(Uri.parse(baseUrl),
-              headers: {
-                'Content-Type': 'application/json',
-                if (token != null) 'Authorization': 'Bearer $token'
-              },
-              body: jsonEncode(body))
-          .timeout(const Duration(seconds: 20));
+      final response = await _slots.putIfAbsent(baseUrl, _ApiSlots.new).run(() {
+        if (authenticated && epoch != session.generation) {
+          throw const AdminApiError(401, 'ADMIN_IDENTITY_CHANGED');
+        }
+        return transport
+            .post(Uri.parse(baseUrl),
+                headers: {
+                  'Content-Type': 'application/json',
+                  if (token != null) 'Authorization': 'Bearer $token',
+                  if (HostedCapability.profile && isWrite)
+                    'X-HuCARES-Capability': HostedCapability.approvedRun
+                },
+                body: jsonEncode(PresentationMode.request(body,
+                    enabled: PresentationMode.enabled)))
+            .timeout(const Duration(seconds: 20));
+      });
       if (authenticated && epoch != session.generation)
         throw const AdminApiError(401, 'ADMIN_IDENTITY_CHANGED');
       Map<String, dynamic> result;
@@ -179,6 +294,15 @@ class AdminApiClient {
         throw const AdminApiError(503, 'INVALID_RESPONSE');
       }
       if (response.statusCode != 200 || result['success'] != true) {
+        if (authenticated &&
+            response.statusCode == 403 &&
+            {
+              'STAGING_CAPABILITY_EXPIRED',
+              'STAGING_CAPABILITY_REVOKED',
+              'DEPLOYMENT_WRITES_DISABLED'
+            }.contains(result['code'])) {
+          HostedCapability.clear();
+        }
         if (authenticated &&
             (response.statusCode == 401 ||
                 (response.statusCode == 403 &&
@@ -191,13 +315,39 @@ class AdminApiClient {
                 ? result['code'] as String
                 : 'API_REJECTED');
       }
-      return result;
+      return Map<String, dynamic>.from(
+          PresentationMode.response(result, enabled: PresentationMode.enabled)
+              as Map);
     } on AdminApiError {
       rethrow;
     } on TimeoutException {
       throw const AdminApiError(504, 'TIMEOUT_KEEP_OPERATION_ID');
     } catch (_) {
       throw const AdminApiError(503, 'NETWORK_UNAVAILABLE');
+    }
+  }
+}
+
+class _ApiSlots {
+  int active = 0;
+  final waiting = <Completer<void>>[];
+  Future<T> run<T>(Future<T> Function() action) async {
+    if (active >= 3) {
+      if (waiting.length >= 100) throw const AdminApiError(429, 'CLIENT_BUSY');
+      final ready = Completer<void>();
+      waiting.add(ready);
+      await ready.future;
+    } else {
+      active++;
+    }
+    try {
+      return await action();
+    } finally {
+      if (waiting.isNotEmpty) {
+        waiting.removeAt(0).complete();
+      } else {
+        active--;
+      }
     }
   }
 }

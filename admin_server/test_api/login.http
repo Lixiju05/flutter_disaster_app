@@ -1,8 +1,9 @@
+# Local manual request only. Supply admin_password securely in the REST client; never commit its value.
 POST https://localhost:8443
 Content-Type: application/json
 
 {
   "type": "login",
   "username": "admin",
-  "password": "1234"
+  "password": "{{admin_password}}"
 }

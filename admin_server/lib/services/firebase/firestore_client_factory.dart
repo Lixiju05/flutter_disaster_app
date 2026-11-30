@@ -14,7 +14,8 @@ typedef FirestoreCredentialLoader =
     Future<Map<String, dynamic>> Function(String path);
 
 /// Shared keyless authentication. Existing Reports/User ADC factories unchanged.
-/// Writer never falls back to reader ADC, gcloud's active account or metadata.
+/// File-ADC writers never fall back to reader ADC or implicit metadata discovery.
+/// Runtime metadata clients require their own explicit, verified identity mode.
 class FirestoreClientFactory {
   final Map<String, String> environment;
   final String projectId;
@@ -218,6 +219,105 @@ class FirestoreClientFactory {
     return _impersonate(source, target, writer: false);
   }
 
+  /// Cloud Run metadata ADC only. Never discovers a local ADC or loads a key.
+  Future<FirestoreIdentityClient> createRuntimeReader() =>
+      _runtime(writer: false);
+  Future<FirestoreIdentityClient> createRuntimeWriter() =>
+      _runtime(writer: true);
+  Future<FirestoreIdentityClient> _runtime({required bool writer}) async {
+    final runtime = _account('FIRESTORE_RUNTIME_SERVICE_ACCOUNT');
+    final target = _account(
+      writer
+          ? 'FIRESTORE_WRITER_SERVICE_ACCOUNT'
+          : 'FIRESTORE_READER_SERVICE_ACCOUNT',
+    );
+    final reader = _account('FIRESTORE_READER_SERVICE_ACCOUNT');
+    // Additional rejection only: mirror the existing file-ADC writer guard.
+    // A service account named as a reader must never be a runtime writer.
+    if (writer && target.split('@').first.contains('reader')) {
+      throw const FirestoreAuthException('FIRESTORE_READER_WRITER_MIXED');
+    }
+    if (environment['DEPLOYMENT_CREDENTIAL_MODE'] != 'metadata' ||
+        environment['DEPLOYMENT_CONTAINER'] != 'true' ||
+        (environment['K_SERVICE'] ?? '').isEmpty ||
+        environment.containsKey('GOOGLE_APPLICATION_CREDENTIALS') ||
+        environment.containsKey('GCE_METADATA_HOST') ||
+        runtime == target ||
+        runtime == reader ||
+        target == environment['FIRESTORE_WRITER_SERVICE_ACCOUNT'] && !writer ||
+        writer &&
+            (target == reader ||
+                environment['DEPLOYMENT_WRITER_ENABLED'] != 'true')) {
+      throw const FirestoreAuthException('FIRESTORE_RUNTIME_IDENTITY_REJECTED');
+    }
+    final transport = _RuntimeCredentialTransport(
+      authTransportFactory(),
+      target,
+      timeout,
+    );
+    final resource = _ResourceTransport(
+      resourceTransportFactory(),
+      projectId,
+      databaseId,
+      writer,
+      timeout,
+      strictBodies: true,
+    );
+    auth.AuthClient? source, impersonated;
+    try {
+      Future<String> metadata(String path) async {
+        final r = await transport.get(
+          Uri.parse('http://metadata.google.internal/computeMetadata/v1/$path'),
+          headers: {'Metadata-Flavor': 'Google'},
+        );
+        if (r.statusCode != 200 ||
+            !r.headers.entries.any(
+              (h) =>
+                  h.key.toLowerCase() == 'metadata-flavor' &&
+                  h.value == 'Google',
+            ))
+          throw const FirestoreAuthException(
+            'FIRESTORE_RUNTIME_METADATA_INVALID',
+          );
+        return r.body.trim();
+      }
+
+      if (await metadata('project/project-id') != projectId ||
+          await metadata('instance/service-accounts/default/email') != runtime)
+        throw const FirestoreAuthException(
+          'FIRESTORE_RUNTIME_IDENTITY_MISMATCH',
+        );
+      source = await auth
+          .clientViaMetadataServer(baseClient: transport)
+          .timeout(timeout);
+      impersonated = await auth
+          .clientViaServiceAccountImpersonation(
+            sourceClient: source,
+            targetServiceAccount: target,
+            targetScopes: ['https://www.googleapis.com/auth/datastore'],
+            lifetime: const Duration(hours: 1),
+            baseClient: resource,
+          )
+          .timeout(timeout);
+      return FirestoreIdentityClient._(
+        impersonated,
+        source,
+        transport,
+        resource,
+        projectId,
+        databaseId,
+        target,
+        writer,
+      );
+    } catch (error) {
+      impersonated?.close();
+      source?.close();
+      transport.close();
+      resource.close();
+      throw _redact(error);
+    }
+  }
+
   Map<String, dynamic> _userSource(Map<String, dynamic> raw) {
     if (raw['type'] != 'authorized_user' ||
         raw.containsKey('private_key') ||
@@ -397,14 +497,16 @@ class _ResourceTransport extends http.BaseClient {
   final http.Client inner;
   final String project, database;
   final bool writer;
+  final bool strictBodies;
   final Duration timeout;
   _ResourceTransport(
     this.inner,
     this.project,
     this.database,
     this.writer,
-    this.timeout,
-  );
+    this.timeout, {
+    this.strictBodies = false,
+  });
   void validate(http.BaseRequest request) {
     final uri = request.url;
     final databasePath = '/v1/projects/$project/databases/$database';
@@ -426,6 +528,94 @@ class _ResourceTransport extends http.BaseClient {
             uri.path.startsWith('$prefix/') ||
             uri.path.startsWith('$prefix:'))) {
       throw const FirestoreAuthException('FIRESTORE_RESOURCE_SCOPE_REJECTED');
+    }
+    if (strictBodies &&
+        writer &&
+        !(request.method == 'GET' ||
+            request.method == 'POST' &&
+                {
+                  ':runQuery',
+                  ':batchGet',
+                  ':runAggregationQuery',
+                  ':beginTransaction',
+                  ':commit',
+                  ':rollback',
+                }.any(uri.path.endsWith)))
+      throw const FirestoreAuthException(
+        'FIRESTORE_RUNTIME_WRITE_RPC_REJECTED',
+      );
+    if (strictBodies && request.method == 'POST') {
+      if (request is! http.Request)
+        throw const FirestoreAuthException('FIRESTORE_RESOURCE_BODY_REJECTED');
+      try {
+        final body = jsonDecode(request.body);
+        void resources(Object? value) {
+          if (value is Map) {
+            for (final e in value.entries) {
+              if (e.key == 'referenceValue' &&
+                  (e.value is! String ||
+                      !(e.value as String).startsWith(
+                        'projects/$project/databases/$database/documents/',
+                      )))
+                throw const FormatException();
+              if (e.key == 'documents' &&
+                  (e.value is! List ||
+                      (e.value as List).any(
+                        (v) =>
+                            v is! String ||
+                            !v.startsWith(
+                              'projects/$project/databases/$database/documents/',
+                            ),
+                      )))
+                throw const FormatException();
+              resources(e.value);
+            }
+          } else if (value is List) {
+            for (final v in value) {
+              resources(v);
+            }
+          }
+        }
+
+        resources(body);
+        if (writer && uri.path.endsWith(':commit')) {
+          final writes = (body as Map)['writes'];
+          if (writes is! List || writes.isEmpty || writes.length > 100)
+            throw const FormatException();
+          for (final w in writes) {
+            if (w is! Map ||
+                w['update'] is! Map ||
+                w.containsKey('delete') ||
+                w.containsKey('transform'))
+              throw const FormatException();
+            final name = w['update']['name'];
+            final start = 'projects/$project/databases/$database/documents/';
+            if (name is! String || !name.startsWith(start))
+              throw const FormatException();
+            final path = name.substring(start.length).split('/');
+            if (path.any((s) => s.isEmpty || s == '.' || s == '..') ||
+                !(path.length == 2 &&
+                        {
+                          'sos_events',
+                          'supply_items',
+                          'supply_request_handling',
+                          'supply_request_issues',
+                          'supply_pledge_receipts',
+                          'supply_operations',
+                          'health_report_handling',
+                          'health_report_operations',
+                          'mesh_report_handling',
+                          'mesh_report_operations',
+                        }.contains(path.first) ||
+                    path.length == 4 &&
+                        path.first == 'sos_events' &&
+                        path[2] == 'actions'))
+              throw const FormatException();
+          }
+        }
+      } catch (_) {
+        throw const FirestoreAuthException('FIRESTORE_RESOURCE_BODY_REJECTED');
+      }
     }
     final read =
         request.method == 'GET' ||
@@ -469,6 +659,16 @@ class _ResourceTransport extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (strictBodies && request.method == 'POST' && request is! http.Request) {
+      if (request.contentLength == null || request.contentLength! > 65536)
+        throw const FirestoreAuthException('FIRESTORE_RESOURCE_BODY_REJECTED');
+      final data = await request.finalize().toBytes().timeout(timeout);
+      if (data.length > 65536)
+        throw const FirestoreAuthException('FIRESTORE_RESOURCE_BODY_REJECTED');
+      request = http.Request(request.method, request.url)
+        ..headers.addAll(request.headers)
+        ..bodyBytes = data;
+    }
     // Auth clients may clone a Request into a streamed request. Reconstruct only
     // the tiny, already validated negative probe before the second validation.
     if (stagingDenialProbe &&
@@ -489,6 +689,52 @@ class _ResourceTransport extends http.BaseClient {
     validate(request);
     request.followRedirects = false;
     return inner.send(request).timeout(timeout);
+  }
+
+  @override
+  void close() => inner.close();
+}
+
+/// Fixed metadata endpoints and one exact impersonation target; no redirects.
+class _RuntimeCredentialTransport extends http.BaseClient {
+  final http.Client inner;
+  final String target;
+  final Duration timeout;
+  _RuntimeCredentialTransport(this.inner, this.target, this.timeout);
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest r) {
+    final u = r.url;
+    final metadata =
+        u.scheme == 'http' &&
+        u.host == 'metadata.google.internal' &&
+        u.port == 80 &&
+        r.method == 'GET' &&
+        {
+          '/computeMetadata/v1/project/project-id',
+          '/computeMetadata/v1/instance/service-accounts/default/email',
+          '/computeMetadata/v1/instance/service-accounts/default/token',
+          '/computeMetadata/v1/instance/service-accounts/default/scopes',
+        }.contains(u.path) &&
+        r.headers.entries.any(
+          (h) =>
+              h.key.toLowerCase() == 'metadata-flavor' && h.value == 'Google',
+        );
+    final impersonation =
+        u.scheme == 'https' &&
+        u.host == 'iamcredentials.googleapis.com' &&
+        u.port == 443 &&
+        r.method == 'POST' &&
+        u.pathSegments.join('/') ==
+            'v1/projects/-/serviceAccounts/$target:generateAccessToken';
+    if (u.userInfo.isNotEmpty ||
+        u.hasQuery ||
+        u.hasFragment ||
+        !(metadata || impersonation))
+      throw const FirestoreAuthException(
+        'FIRESTORE_RUNTIME_DESTINATION_REJECTED',
+      );
+    r.followRedirects = false;
+    return inner.send(r).timeout(timeout);
   }
 
   @override

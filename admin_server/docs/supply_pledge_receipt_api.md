@@ -18,6 +18,10 @@
 
 相同管理員／clientRequestId／完整 payload 重試回 200，replayed=true，沒有第二次入庫。這是操作收據，成功後重查捐贈詳情、庫存及異動紀錄。逾時／503 不換 ID 重送；改數量或改管理員卻重用 ID 回409。
 
+## STEP 11.5 A Final 合法收貨來源
+
+明確允許 resident status 為 pledged 或 delivered 的新實收；不要求 Android 新增送達按鈕。居民取消或未知狀態仍拒絕，既有 received 收據不得重複建立。管理端實收與居民 status 分開，不能把確認實收描述為居民自行送達。UI 必須輸入實收量並確認現場收到實物；既有 API payload、認證、交易、nonce、版本契約不變，沒有新增可繞過權限的旗標。未驗證離線 offer 不可直接入庫。
+
 ## 資料及原子性
 
 - `supply_pledges/{pledgeId}`：居民資料唯讀，原 qty、status、userId、pledgedAt 不覆寫；pledged 或 delivered 均不自動入庫，cancelled/未知狀態拒絕新收貨。
@@ -57,6 +61,11 @@
 
 ## UI 與部署界線
 
-物資管理 → 捐贈登記 → 確認收貨 → 輸入實際收到數量 → 確認收貨並入庫。成功後該筆不再顯示收貨按鈕；詳情保留承諾／實收、時間、管理員。單純點開始／完成物資需求不入庫，也不出庫。
+物資管理 → 捐贈登記 → 確認實收 → 輸入實際收到數量 → 勾選已實際送達管理中心 → 確認實收並入庫。成功後該筆不再顯示收貨按鈕；詳情保留承諾／實收、時間、管理員。單純點開始／完成物資需求不入庫，也不出庫。
 
 居民不得寫 supply_pledge_receipts / supply_operations 或管理庫存。IAM 伺服器存取與居民 Rules 不同；本輪不部署 Rules、不擴大 IAM。正式上線前必須審查居民既有 supply_items 寫入權限，不能只靠 UI 隱藏；需另行在測試專案核准收貨與 Rules 驗收。本次不重用先前 staging manifest 授權。
+
+
+## STEP 11.5 A Final Patch 顯示契約
+
+中心列表統一待收貨（pledged/delivered 且無合法收據）、已收貨、已取消；收據優先，不能因原 status 後改 cancelled 抹除實際入庫。receiptStatus 聯接篩選、分頁與選擇性通知見 [最終流程](step115a_final_donation_workflow.md)。確認收貨成功後允許另開個別通知，但不自動發送、不把通知失敗納入已提交的入庫交易，也不更改此 API payload。

@@ -14,6 +14,41 @@ import 'support/memory_supply_store.dart';
 import 'firestore_supply_service_test.dart' show supplyError;
 
 void main() {
+  test(
+    'mesh listing uses stable default name order and scoped raw-free mask across pages',
+    () async {
+      final requests = <http.Request>[];
+      final store = FirestoreSupplyStore(
+        project: 'demo-hucares-sos',
+        emulator: Uri.parse('http://127.0.0.1:9099'),
+        reader: MockClient((r) async {
+          requests.add(r);
+          expect(r.method, 'GET');
+          expect(r.url.path, endsWith('/documents/mesh_supply_packets'));
+          expect(r.url.queryParameters.containsKey('orderBy'), false);
+          expect(
+            r.url.queryParametersAll['mask.fieldPaths'],
+            contains('exchangeId'),
+          );
+          expect(
+            r.url.queryParametersAll['mask.fieldPaths'],
+            isNot(contains('rawPacket')),
+          );
+          return http.Response(jsonEncode({'documents': []}), 200);
+        }),
+      );
+      await store.list(
+        'mesh_supply_packets',
+        limit: 1,
+        pageToken: 'synthetic+token',
+      );
+      expect(
+        requests.single.url.queryParameters['pageToken'],
+        'synthetic+token',
+      );
+      store.close();
+    },
+  );
   const project = 'demo-hucares-sos';
   const database = 'projects/$project/databases/(default)';
   http.Response json(Object data, [int code = 200]) => http.Response(

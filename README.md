@@ -1,3 +1,34 @@
+# 互CARES 管理端
+
+Flutter Web、Dart HttpServer、Firebase Auth及Firestore。單一管理中心，線下配送；物資A模式與出庫分離。保留SQLite相容模式，雲端入口不開SQLite。管理端不接受居民帳號、不在失敗時切假資料。
+
+## 開始使用
+
+工具先加入PATH；`flutter pub get`，再於`admin_server`執行`dart pub get`。使用Firebase Emulator：Auth127.0.0.1:9098、Firestore127.0.0.1:9099，project demo-hucares-sos，展示DB puli-demo。不要把正式ADC或雲端寫入旗標帶入本機測試。
+
+在三個獨立PowerShell視窗執行（如現有port已用，先辨識程序，不能直接關閉）：
+
+```powershell
+# 在repository根目錄；先由負責人啟動既有Emulator設定。
+./tool/start_step91_local.ps1 -Mode Seed -AskPassword
+./tool/start_step91_local.ps1 -Mode Backend -BackendPort 8089 -SnapshotHandling
+./tool/start_step91_local.ps1 -Mode Flutter -BackendPort 8089 -WebPort 8094 -SnapshotHandling
+```
+
+Seed只對本機合成資料；密碼自己安全輸入，不能使用文件固定密碼。Dart／Flutter可用參數指定路徑。氣象為後端CWA_API_KEY及CWA_WEATHER_ENABLED，缺少設定明確不可用，不放在dart-define／Web。不要重複Seed現有人工驗收資料。
+
+雲端Reader：https://hucares-staging.web.app，使用負責人核准的Firebase管理員，不分享密碼／Token。所有雲端業務與公告寫入預設關閉。controlled Writer須重新核准精確範圍、有效期、角色及最小IAM；不能照README直接繞過正式保護。
+
+## 測試、部署與交接
+
+[團隊交接](admin_server/docs/step121_team_handoff.md)、[回歸結果](admin_server/docs/step121_final_regression.md)、[安全稽核](admin_server/docs/step121_security_audit.md)、[正式條件](admin_server/docs/step121_production_readiness.md)、[剩餘阻礙](admin_server/docs/step121_remaining_blockers.md)。Docker與Hosting範例在deploy；本輪不部署、不Push。
+
+Python對照使用獨立venv及通訊組唯讀tools/admin-notice，設定CARES_TEST_PYTHON與CARES_MESH_SOURCE；不得把私鑰複製進repo。公開向量在test/fixtures。操作來源、讀寫與角色規格見[API契約](admin_server/docs/backend_ui_api_contract.md)。
+
+[67張總審圖稿索引](admin_server/docs/step115a_final_screenshot_index.md)保留，圖片只在本機／外部備份，不隨來源commit。Android/BLE、正式公告收件仍待人工。備份不含憑證，還原後需個別安全配置。
+
+<details><summary>歷史README（過時紀錄，不是目前操作指令）</summary>
+
 # Disaster App - 管理端 Flutter 專案
 
 ## 專案說明
@@ -53,3 +84,4 @@
 - **說明**
   - UI 組可直接用 `Consumer<supply_viewModel>` 監聽資料
   - 支援載入、分配、搜尋功能
+</details>

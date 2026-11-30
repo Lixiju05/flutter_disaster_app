@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('開始處理'));
     await tester.pumpAndSettle();
-    expect(find.text('完成'), findsOneWidget);
+    expect(find.text('完成處理'), findsOneWidget);
     expect(calls, contains('getSupplyRequestById'));
     expect(calls, isNot(contains('issueInventory')));
   });
@@ -267,18 +267,21 @@ void main() {
       calls.add(body(r)['type']);
       return response({
         'success': true,
-        'data': [
-          {'pledgeId': 'p', 'qty': 3, 'status': 'delivered'}
-        ]
+        'data': body(r)['type'] == 'getMeshSupplyPackets'
+            ? []
+            : [
+                {'pledgeId': 'p', 'qty': 3, 'status': 'delivered'}
+              ]
       });
     }));
     await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: CloudSupplyPanel(pledges: true))));
     await tester.pumpAndSettle();
-    expect(find.text('原登記：用戶已送出'), findsOneWidget);
+    expect(find.text('原登記：用戶已送出'), findsNothing);
     expect(find.text('待收貨'), findsNWidgets(2));
     expect(find.text('開始處理'), findsNothing);
-    expect(calls, ['getSupplyPledges']);
+    expect(calls, ['getSupplyPledges', 'getMeshSupplyPackets']);
+    expect(calls.every((type) => type.startsWith('get')), true);
   });
   testWidgets('error is not rendered as successful empty data', (tester) async {
     AdminApiSession.token = 'test-id';
@@ -325,7 +328,11 @@ void main() {
       }
       return response({
         'success': true,
-        'data': b['type'] == 'getSupplyPledgeById' ? row() : [row()]
+        'data': b['type'] == 'getMeshSupplyPackets'
+            ? []
+            : b['type'] == 'getSupplyPledgeById'
+                ? row()
+                : [row()]
       });
     }));
     await tester.pumpWidget(const MaterialApp(
@@ -337,7 +344,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '3');
     await tester.pump();
+    expect(
+        calls.where((e) => e['type'] == 'confirmSupplyPledgeReceipt'), isEmpty);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('確認收貨並入庫'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     expect(calls.where((e) => e['type'] == 'confirmSupplyPledgeReceipt').length,
         1);

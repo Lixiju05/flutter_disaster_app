@@ -17,10 +17,21 @@ class GeocodingDemoPage extends StatefulWidget {
 }
 
 class _GeocodingDemoPageState extends State<GeocodingDemoPage> {
+  final _password = TextEditingController();
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
   String? _error;
   bool _busy = false;
   bool _loggedIn = false;
   Future<void> _login() async {
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'Enter the isolated DEMO password.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -36,7 +47,7 @@ class _GeocodingDemoPageState extends State<GeocodingDemoPage> {
               body: jsonEncode({
                 'type': 'login',
                 'username': 'demo_admin',
-                'password': 'DemoOnly123!'
+                'password': _password.text
               }))
           .timeout(const Duration(seconds: 10));
       final data = jsonDecode(response.body);
@@ -46,6 +57,7 @@ class _GeocodingDemoPageState extends State<GeocodingDemoPage> {
         throw StateError('Login failed');
       }
       AdminApiSession.token = data['token'] as String;
+      _password.clear();
       if (mounted) setState(() => _loggedIn = true);
     } catch (_) {
       if (mounted) {
@@ -100,6 +112,13 @@ class _GeocodingDemoPageState extends State<GeocodingDemoPage> {
                 Text('後端：${ApiConfig.baseUrl}'),
                 const Text('僅使用公開地標測試座標，不讀取正式資料或 Firebase。'),
                 const SizedBox(height: 16),
+                TextField(
+                    controller: _password,
+                    obscureText: true,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                        labelText: 'Isolated DEMO password')),
                 FilledButton(
                     onPressed: _busy ? null : _login,
                     child: Text(_loggedIn ? '重新登入 DEMO 管理員' : '登入獨立 DEMO 管理員')),

@@ -1,0 +1,26 @@
+# Allowlist build context. Do not send Git, frontend, credentials or local data.
+**
+!admin_server/
+!admin_server/pubspec.yaml
+!admin_server/pubspec.lock
+!admin_server/lib/
+!admin_server/lib/**/
+!admin_server/lib/**/*.dart
+!admin_server/bin/
+!admin_server/bin/admin_server.dart
+!admin_server/bin/firebase_deployment_server.dart
+!deploy/
+!deploy/Dockerfile
+# Final exclusions override directory allowances; reviewed source only.
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.db*
+**/*.sqlite*
+**/.env*
+**/application_default_credentials.json
+**/*.token
+**/*token*.json
+**/*credential*.json
+**/*private*.json

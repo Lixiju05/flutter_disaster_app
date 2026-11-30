@@ -16,7 +16,7 @@
 
 ## STEP 9 收貨補充
 
-`confirmSupplyPledgeReceipt` 已實作，需 inventory.write；pledgeId、receivedQty、expectedVersion、clientRequestId。一次驗收與庫存／異動同交易；居民 delivered 不入庫。詳見 [完整契約](supply_pledge_receipt_api.md)。此前「收貨未核准／409」描述由本節取代；正式雲端寫入仍未啟用。
+`confirmSupplyPledgeReceipt` 已實作，需 inventory.write；pledgeId、receivedQty、expectedVersion、clientRequestId。一次驗收與庫存／異動同交易；允許 pledged 或 delivered 由管理員確認實物及實收量，兩種居民狀態都不會自動入庫，原 status 不覆寫。詳見 [完整契約](supply_pledge_receipt_api.md)。此前「收貨未核准／409」描述由本節取代；正式雲端寫入仍未啟用。
 
 ## 路由與資料形狀
 
@@ -94,3 +94,30 @@ SOS handling 與 resident.state 分離；撤回後重新求救需要居民端新
 - UI Mock：[使用者/登入等](examples/firebase_business_phase5.json)、[物資](examples/firestore_supply_phase6.json)。全部是合成範例，不是 Firebase 成功證明或正式 Seed。
 
 前端示意（偽碼；不修改 Flutter）：先 Firebase Auth 登入→以 ID Token 呼叫後端 login→保存 authSource/adminUid/permissions→帶 Bearer 呼叫 detail→按使用者操作生成一次 UUID→以 detail.version 送 start/complete→200後重新查 detail/actions。庫存按鈕走獨立 issueInventory，永遠不綁在開始/完成事件上。
+
+## STEP10.4 既有 mesh 物資契約接入
+
+新增受 supply.read 保護的 getMeshSupplyPackets（POST、limit/pageToken），只讀既有 mesh_supply_packets，逐筆UUID精確對照 supply_requests／supply_pledges；gatewayUid不當作者、不自動入出庫。UI「離線登記」依已載入交換分組，不當全庫統計。完整nullable、去重／信任邊界、真實Reader結果及跨組風險見 [STEP10.4驗收](step104_acceptance.md)。原A模式、實際出庫與實際收貨契約不變。
+
+## STEP10.5 Admin Notice
+
+公告協定直接沿用通訊組 ADMIN_NOTICE_V1：瀏覽器純Dart簽章／加密，以Firebase使用者ID Token經Security Rules原子建立admin_notices及admin_notice_records；私鑰不傳Dart Server。既有登入及admin_roles角色驗證保留，另需通訊組admins角色，不能用Service Account代替。舊sendNotification/getSentNotifications仍是舊版紀錄，不自動改別名或聲稱手機收到。正式唯讀入口禁止所有發布／更正／撤回；完整格式、限制、測試及啟動見 [STEP10.5驗收](step105_acceptance.md)。
+
+
+## STEP10.6 Mesh 離線災情
+
+新增 `getMeshReports`（limit/pageToken，來源頁 status/sos 篩選，精確 reporterHandle 搜尋）及 `getMeshReportByHandle`，均需 Firebase 管理員 Token 與 health.read。新 `MESH_REPORTS_ENABLED` 預設停用；啟用時仍需原 Firebase／Supply Reader 條件。不提供 Mesh 寫入或捏造 SOS 案件生命週期。
+
+Reporter Handle 不是 UID，Gateway UID 不是原作者；僅驗章且唯一登記公鑰相符才提供有警告的精確 UID 查閱。分頁空結果仍保留游標、統計明確是來源頁／已載入 Handle 數；Mesh 不直接加進線上居民或 SOS 全庫統計。來源只存最新快照，完整 API JSON、nullable、錯誤碼、簽章覆蓋與真機缺口見 [STEP10.6 驗收](step106_acceptance.md)。
+
+
+## STEP10.7.1 收尾
+
+API、Auth、A模式、Admin Notice V1及Mesh回應欄位未重新設計。Mesh新增既有raw DEFLATE／zlib原始簽章相容與16KiB expanded資源上限；損毀仍維持未驗證，不創造SOS事件ID。物資頁頂部重新整理現在依選取來源刷新Mesh，非誤刷捐贈。完整測試與正式唯讀邊界見[最終驗收](step1071_acceptance.md)，真機操作及需另核准項目見[device plan](step107_device_test_plan.md)。
+
+
+## STEP 11.5 A Final Patch：管理端待收貨
+
+getSupplyPledges 新增可選 receiptStatus=awaiting_receipt/received/cancelled/unknown；awaiting_receipt 包括未實收 pledged 與 delivered。原 status 仍居民原始列舉，不能傳 awaiting_receipt 取代它。effectiveStatus 改為上述管理端狀態，合法 received 優先。聯接收據後在來源頁篩選，保留 pagination=source_page、scannedCount、nextPageToken；空頁不代表無後續。非法狀態 400 SUPPLY_STATUS_INVALID。舊 UI 應改四篩選，不再獨立列 pledged。收貨 API、交易及居民 status 不變，詳見 [流程／Mock JSON](step115a_final_donation_workflow.md)。
+
+收貨後的發送通知是獨立可取消操作，以原 userId 精確查人並預選；用實收 receivedQty，不換成承諾 qty。沿用 Admin Notice V1，沒有新增通知 API 或手機送達保證。

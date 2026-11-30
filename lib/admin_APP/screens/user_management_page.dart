@@ -1,3 +1,4 @@
+import '../../core/models/resident_profile_view.dart';
 import '../../core/taiwan_time.dart';
 import '../../core/repositories/cloud_admin_repository.dart';
 import 'dart:async';
@@ -398,6 +399,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
   }
 
   Widget _buildTableRow(Map<String, dynamic> user, int globalIndex) {
+    user = consolidatedResidentProfile(user);
     final name = (user['name'] ?? '').toString();
     final id = (user['id'] ?? '—').toString();
     final phone = (user['phone'] ?? '').toString();
@@ -527,11 +529,12 @@ class _UserManagementPageState extends State<UserManagementPage> {
       return;
     }
     if (!mounted) return;
+    // Detail fetch replaces the lightweight row: consolidate the fresh, authorized data.
+    user = consolidatedResidentProfile(user);
     final name = (user['name'] ?? '').toString();
     final id = (user['id'] ?? '').toString();
     final phone = (user['phone'] ?? '').toString();
     final area = (user['area'] ?? '').toString();
-    final village = (user['village'] ?? '').toString();
     final ecName = (user['emergencyContactName'] ?? '').toString();
     final ecPhone = (user['emergencyContactPhone'] ?? '').toString();
     final ecRel = (user['emergencyContactRelation'] ?? '').toString();
@@ -668,34 +671,25 @@ class _UserManagementPageState extends State<UserManagementPage> {
                         _detailRow('電話', ecPhone),
                         _detailRow('關係', ecRel),
                       ]),
-                      if (user['rescueHealth'] is Map) ...[
-                        const SizedBox(height: 14),
-                        _detailSection('救援健康資料（敏感回報）',
-                            Icons.medical_information_outlined, _kRed, [
-                          _detailRow(
-                              '電話',
-                              user['rescueHealth']['phone']?.toString() ??
-                                  '未提供'),
-                          _detailRow(
-                              '血型',
-                              user['rescueHealth']['bloodType']?.toString() ??
-                                  '未提供'),
-                          _detailRow(
-                              '病史／過敏',
-                              user['rescueHealth']['medicalInfo']?.toString() ??
-                                  '未提供'),
-                          _detailRow(
-                              '緊急聯絡人',
-                              user['rescueHealth']['emergencyContactName']
-                                      ?.toString() ??
-                                  '未提供'),
-                          _detailRow(
-                              '聯絡電話',
-                              user['rescueHealth']['emergencyContactPhone']
-                                      ?.toString() ??
-                                  '未提供'),
-                        ]),
-                      ],
+                      if ((user['profileDifferences'] as Map).isNotEmpty)
+                        ExpansionTile(
+                            title: const Text('部分登記與健康回報資料不同'),
+                            subtitle: const Text('目前保留基本登記；沒有可靠更新時間可判定新舊。'),
+                            children: [
+                              for (final e
+                                  in (user['profileDifferences'] as Map)
+                                      .entries)
+                                Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Text('${const {
+                                      'phone': '聯絡電話',
+                                      'bloodType': '血型',
+                                      'medicalInfo': '病史／過敏',
+                                      'emergencyContactName': '緊急聯絡人姓名',
+                                      'emergencyContactPhone': '緊急聯絡人電話',
+                                      'emergencyContactRelation': '聯絡人關係'
+                                    }[e.key]}：登記 ${e.value['profile']}；健康回報 ${e.value['report']}'))
+                            ]),
                     ],
                   ),
                 ),

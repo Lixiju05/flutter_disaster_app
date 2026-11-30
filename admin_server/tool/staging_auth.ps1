@@ -1,4 +1,4 @@
-# Function library for the explicit staging Auth mode; dot-sourcing does no IO.
+﻿# Function library for the explicit staging Auth mode; dot-sourcing does no IO.
 function Assert-StagingTokenDirectory([string]$Path) {
   try {
     if(-not [IO.Path]::IsPathRooted($Path)){throw 'invalid'}
@@ -61,11 +61,11 @@ function Read-StagingJwt([string]$Token) {
   } catch {throw 'STAGING_AUTH_ID_TOKEN_REJECTED (Firebase ID Token required; not service-account OAuth)'}
 }
 
-function Get-StagingLogin([string]$Label) {
+function Get-StagingLogin([string]$Label,[pscredential]$CredentialOverride=$null) {
   $credential=$null;$body=$null;$reply=$null;$lookup=$null;$token=$null;$claims=$null
   $phase='credential_prompt'
   try {
-    $credential=Get-Credential -Message ('hucares-staging synthetic '+$Label+' Email/Password (no production account)')
+    $credential=if($null -ne $CredentialOverride){$CredentialOverride}else{Get-Credential -Message ('hucares-staging synthetic '+$Label+' Email/Password (no production account)')}
     if($null -eq $credential -or -not $credential.UserName){throw 'invalid'}
     $phase='request_body'
     $body=@{email=$credential.UserName;password=$credential.GetNetworkCredential().Password;returnSecureToken=$true} | ConvertTo-Json -Compress
@@ -91,14 +91,14 @@ function Get-StagingLogin([string]$Label) {
   } finally {$credential=$null;$body=$null;$reply=$null;$lookup=$null;$token=$null;$claims=$null}
 }
 
-function Initialize-StagingAuth([string]$Preflight,[string]$TokenDirectory,[ValidateSet('both','writer')][string]$Scope='both') {
+function Initialize-StagingAuth([string]$Preflight,[string]$TokenDirectory,[ValidateSet('both','writer')][string]$Scope='both',[hashtable]$Credentials=@{}) {
   $directory=Assert-StagingTokenDirectory $TokenDirectory
   Assert-StagingAuthPreflight $Preflight
   $admin=$null;$resident=$null;$session=$null;$created=@()
   try {
-    $admin=Get-StagingLogin 'admin'
+    $admin=Get-StagingLogin 'admin' $Credentials['admin']
     if($Scope -eq 'both') {
-      $resident=Get-StagingLogin 'resident'
+      $resident=Get-StagingLogin 'resident' $Credentials['resident']
       $residentUid=$resident.Uid
     } else {
       $residentUid=$env:STAGING_RESIDENT_UID
