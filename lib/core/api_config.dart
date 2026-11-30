@@ -1,3 +1,4 @@
+import 'production_notice_capability.dart';
 import 'hosted_capability.dart';
 import 'hosted_admin_config.dart';
 
@@ -21,7 +22,8 @@ class ApiConfig {
       stagingBusinessWrites &&
       RegExp(r'^stg112d-[0-9]{8}-[a-f0-9]{10}$').hasMatch(stagingAcceptanceRun);
   static bool get noticeWritesDisabled => (HostedAdminConfig.enabled
-      ? !HostedCapability.module('notice')
+      ? !(HostedCapability.module('notice') ||
+          ProductionNoticeCapability.active)
       : liveReadonly || (staging && !stagingNoticeAcceptance));
   static const stagingBusinessWrites =
       bool.fromEnvironment('ADMIN_STAGING_WRITES', defaultValue: false);

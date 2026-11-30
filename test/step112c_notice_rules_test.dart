@@ -47,7 +47,8 @@ String userToken(String project, String uid) {
 
 void runNoticeRulesTests(
     {String rulesPath =
-        'admin_server/docs/drafts/step112c_staging.rules.example'}) {
+        'admin_server/docs/drafts/step112c_staging.rules.example',
+    bool seedProductionNoticeGate = false}) {
   test(
       'C isolated Rules: reciprocal pair/header, guards, concurrency, atomic rollback and six devices',
       () async {
@@ -101,6 +102,30 @@ void runNoticeRulesTests(
           ], owner: true))
               .statusCode,
           200);
+      if (seedProductionNoticeGate) {
+        expect(
+            (await commit([
+              {
+                'update': {
+                  'name':
+                      'projects/$project/databases/(default)/documents/admin_deployment_policies/production-notice',
+                  'fields': {
+                    'enabled': {'booleanValue': true},
+                    'schemaVersion': {'integerValue': '1'},
+                    'approvalId': {'stringValue': 'prod-notice-localtest'},
+                    'expiresAt': {
+                      'timestampValue': DateTime.now()
+                          .toUtc()
+                          .add(const Duration(hours: 3))
+                          .toIso8601String()
+                    }
+                  }
+                }
+              }
+            ], owner: true))
+                .statusCode,
+            200);
+      }
       final expiry = DateTime.now().toUtc().add(const Duration(hours: 2));
       Future<List<Map<String, dynamic>>> make(String text,
               {String? replaces, List<Map<String, dynamic>> ds = const []}) =>
@@ -282,6 +307,57 @@ void runNoticeRulesTests(
       });
       expect((await commit([badGuard])).statusCode, 403);
       checks++;
+      if (seedProductionNoticeGate) {
+        final blocked = await make('local gate rejection');
+        final gatePath =
+            '$db/documents/admin_deployment_policies/production-notice';
+        Future<void> setGate(bool enabled, DateTime expiry) async {
+          expect(
+              (await commit([
+                {
+                  'update': {
+                    'name': gatePath,
+                    'fields': {
+                      'enabled': {'booleanValue': enabled},
+                      'schemaVersion': {'integerValue': '1'},
+                      'approvalId': {'stringValue': 'prod-notice-localtest'},
+                      'expiresAt': {
+                        'timestampValue': expiry.toUtc().toIso8601String()
+                      }
+                    }
+                  }
+                }
+              ], owner: true))
+                  .statusCode,
+              200);
+        }
+
+        await setGate(
+            false, DateTime.now().toUtc().add(const Duration(hours: 1)));
+        expect((await commit(writes(blocked))).statusCode, 403);
+        await absent(blocked.single['id']);
+        await setGate(
+            true, DateTime.now().toUtc().subtract(const Duration(seconds: 1)));
+        expect((await commit(writes(blocked))).statusCode, 403);
+        await absent(blocked.single['id']);
+        expect(
+            (await commit([
+              {
+                'update': {
+                  'name': gatePath,
+                  'fields': {
+                    'enabled': {'booleanValue': true}
+                  }
+                }
+              }
+            ]))
+                .statusCode,
+            403);
+        await setGate(
+            true, DateTime.now().toUtc().add(const Duration(hours: 1)));
+        expect((await commit(writes(blocked))).statusCode, 200);
+        checks += 4;
+      }
       print('STEP112C_RULES_CHECKS=$checks isolated=true cloud=false');
     } finally {
       key.clear();

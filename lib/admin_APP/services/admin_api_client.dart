@@ -1,3 +1,4 @@
+import '../../core/production_notice_capability.dart';
 import '../../core/hosted_capability.dart';
 import '../../core/presentation_mode.dart';
 import 'dart:async';
@@ -145,9 +146,23 @@ class AdminSession extends ChangeNotifier {
       _expires = now()
           .add(Duration(seconds: int.tryParse('${auth['expiresIn']}') ?? 3600));
       if (HostedCapability.enabled) {
+        try {
+          final cap = await (api ?? AdminApiClient(session: this))
+              .post({'type': 'getDeploymentCapabilities'});
+          HostedCapability.install(
+              Map<String, dynamic>.from(cap['data'] as Map), uid!);
+        } on AdminApiError catch (e) {
+          if (!HostedCapability.productionProfile ||
+              !{'PRODUCTION_WRITE_REVOKED', 'PRODUCTION_APPROVAL_REQUIRED'}
+                  .contains(e.code)) rethrow;
+          // Real Auth/admin role already succeeded. Keep read access; no fallback login.
+          HostedCapability.clear();
+        }
+      }
+      if (ProductionNoticeCapability.profile) {
         final cap = await (api ?? AdminApiClient(session: this))
-            .post({'type': 'getDeploymentCapabilities'});
-        HostedCapability.install(
+            .post({'type': 'getProductionNoticeCapability'});
+        ProductionNoticeCapability.install(
             Map<String, dynamic>.from(cap['data'] as Map), uid!);
       }
       notifyListeners();
@@ -207,6 +222,7 @@ class AdminSession extends ChangeNotifier {
     generation++;
     PresentationMode.reset();
     HostedCapability.clear();
+    ProductionNoticeCapability.clear();
     AdminApiSession.token = null;
     uid = null;
     _refresh = null;

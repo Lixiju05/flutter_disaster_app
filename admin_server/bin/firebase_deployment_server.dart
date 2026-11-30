@@ -45,6 +45,7 @@ Future<void> main() async {
     final config = DeploymentConfig.load(Platform.environment);
     final scope = config.controlled;
     final productionPolicy = config.productionPolicy;
+    final noticePolicy = config.noticePolicy;
     late http.Client scopeReader;
     final noticeUserClient = http.Client();
     clients.add(noticeUserClient);
@@ -189,7 +190,14 @@ Future<void> main() async {
               'readOnly': !config.writes,
               'adminAuthMode': 'firebase',
               'roleSource': config.roleCollection,
-              'noticePublishing': scope != null,
+              'noticePublishing':
+                  scope != null ||
+                  (noticePolicy != null &&
+                      (await noticePolicy.capability(
+                            scopeReader,
+                            '',
+                          ))['enabled'] ==
+                          true),
             },
           });
           return;
@@ -218,6 +226,17 @@ Future<void> main() async {
         } else if (supplyWriteTypes.contains(type)) {
           if (!config.supplyWrites)
             throw const DeploymentFailure('DEPLOYMENT_WRITES_DISABLED');
+        }
+        if (type == 'getProductionNoticeCapability') {
+          if (input.length != 1) throw const FormatException();
+          final principal = await api.firebaseAdminAuth!.authenticate(bearer);
+          await deploymentJson(r, 200, {
+            'success': true,
+            'data': noticePolicy == null
+                ? {'enabled': false}
+                : await noticePolicy.capability(scopeReader, principal.uid),
+          });
+          return;
         }
         if ({
           'getReadonlySosReports',

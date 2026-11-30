@@ -1,3 +1,4 @@
+import '../../../core/production_notice_capability.dart';
 import '../../../core/hosted_capability.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -61,12 +62,14 @@ bool _sameNoticeValue(Object? a, Object? b) {
 class NoticeRepository {
   final http.Client client;
   final bool live;
+  final Future<Map<String, dynamic>> Function()? productionCapabilityProvider;
   final Future<void> Function()? verifyAdmin;
   final String Function()? tokenProvider;
   final String Function()? uidProvider;
   NoticeRepository(
       {http.Client? client,
       bool? live,
+      this.productionCapabilityProvider,
       this.verifyAdmin,
       this.tokenProvider,
       this.uidProvider})
@@ -91,11 +94,19 @@ class NoticeRepository {
   // Replacement metadata for guarded environments; V1 wire remains unchanged.
   bool get guardedReplacements =>
       ApiConfig.staging ||
+      ProductionNoticeCapability.profile ||
       HostedAdminConfig.enabled &&
           HostedAdminConfig.mode == 'production-readwrite';
   String replacementPath(String id) =>
       '/admin_notice_records/$id/replacements/current';
   Future<void> authorize() async {
+    if (ProductionNoticeCapability.profile) {
+      try {
+        await refreshProductionNoticeCapability(requireEnabled: false);
+      } catch (_) {
+        ProductionNoticeCapability.clear();
+      }
+    }
     if (verifyAdmin != null) {
       await verifyAdmin!();
     } else {
@@ -108,13 +119,34 @@ class NoticeRepository {
         '/admins/$uid'); // Security Rules admin role, distinct from admin_roles.
   }
 
+  Future<void> refreshProductionNoticeCapability(
+      {bool requireEnabled = true}) async {
+    try {
+      final cap = productionCapabilityProvider != null
+          ? await productionCapabilityProvider!()
+          : Map<String, dynamic>.from((await AdminApiClient.shared
+              .post({'type': 'getProductionNoticeCapability'}))['data'] as Map);
+      ProductionNoticeCapability.install(cap, uid);
+      if (requireEnabled && !ProductionNoticeCapability.active)
+        throw const NoticeError('NOTICE_PRODUCTION_GATE_DISABLED');
+    } catch (_) {
+      ProductionNoticeCapability.clear();
+      rethrow;
+    }
+  }
+
   Future<dynamic> request(String method, String suffix,
       {Map? body, bool missing = false}) async {
     // Cloud acceptance is separate from normal UI. Staging UI stays read-only;
     // deploying Rules never grants a client write capability or SA fallback.
     if (HostedAdminConfig.enabled) {
       HostedAdminConfig.validate(ApiConfig.baseUrl);
-      if (method == 'POST' &&
+      if (ProductionNoticeCapability.profile &&
+          method == 'POST' &&
+          suffix == ':commit') {
+        await refreshProductionNoticeCapability();
+        // Continue below with the Firebase user token. No backend/SA commit.
+      } else if (method == 'POST' &&
           suffix == ':commit' &&
           HostedCapability.module('notice') &&
           !live) {
@@ -123,7 +155,10 @@ class NoticeRepository {
         return result['data'];
       }
       if (method != 'GET' &&
-          !(method == 'POST' && suffix.endsWith(':runQuery')))
+          !(method == 'POST' && suffix.endsWith(':runQuery')) &&
+          !(ProductionNoticeCapability.active &&
+              method == 'POST' &&
+              suffix == ':commit'))
         throw const NoticeError('NOTICE_DEPLOYMENT_WRITES_DISABLED');
     }
     if (!HostedAdminConfig.enabled &&
@@ -138,6 +173,7 @@ class NoticeRepository {
     final token = tokenProvider?.call() ?? AdminApiSession.token;
     if (token == null) throw const NoticeError('NOTICE_LOGIN_REQUIRED');
     if (live &&
+        !ProductionNoticeCapability.active &&
         method != 'GET' &&
         !(method == 'POST' && suffix.endsWith(':runQuery')))
       throw const NoticeError('NOTICE_LIVE_WRITES_DISABLED');
@@ -169,6 +205,12 @@ class NoticeRepository {
       } on NoticeError {
         rethrow;
       } catch (_) {}
+    }
+    if (r.statusCode == 403 &&
+        ProductionNoticeCapability.profile &&
+        method == 'POST' &&
+        suffix == ':commit') {
+      ProductionNoticeCapability.clear();
     }
     if (r.statusCode == 401 && verifyAdmin == null) {
       await AdminSession.instance.logout(notice: '登入憑證已失效，請重新登入。');
@@ -393,7 +435,11 @@ class NoticeRepository {
 
   Future<void> _publishOnce(List<Map<String, dynamic>> notices,
       {List<String> replaced = const []}) async {
-    if (live) throw const NoticeError('NOTICE_LIVE_WRITES_DISABLED');
+    if (ProductionNoticeCapability.profile) {
+      await refreshProductionNoticeCapability();
+    } else if (live) {
+      throw const NoticeError('NOTICE_LIVE_WRITES_DISABLED');
+    }
     await authorize();
     if (notices.isEmpty || notices.length > 100)
       throw const NoticeError('NOTICE_BATCH_LIMIT');

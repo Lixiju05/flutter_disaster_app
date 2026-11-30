@@ -306,7 +306,9 @@ class FirebaseAdminAuth {
         'FIREBASE_ACCOUNT_DISABLED_OR_REVOKED',
       );
     }
-    productionWritePolicy?.active();
+    if (permission != null && !permission.endsWith('.read')) {
+      productionWritePolicy?.active();
+    }
     final path =
         'projects/$project/databases/$database/documents/$roleCollection/$uid';
     final document = await roles.get(

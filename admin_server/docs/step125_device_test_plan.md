@@ -22,3 +22,14 @@
 UI-01～04與極大數量待辦見step125_ui_followups.md。資料不足的分類保持待驗，不填假資料。未做Android／BLE的項目仍待人工，不以本輪19 Flutter／51後端或合成回條冒充真機完成。
 
 給組員的簡訊：請帶main fa03aea對應的新APK與checksum、三台可作Reporter/Relay/Gateway的手機，確認正式project/default與新keyId01公鑰。先測Reader與既有健康／SOS、斷網多跳；管理端Writer與公告仍待分階段放行。不要新增送達按鈕或SOS欄位。型錄由管理中心管理，後續規則會禁止改inventoryQty、實收後取消/刪除；Python更正撤回需同commit加replacements/current鎖。手機測試請勿提供密碼、Token或私鑰。
+
+
+## STEP12.6補充：分開放行與失敗處理
+
+- 現在先執行前述1～5的版本／Reader／BLE核對；管理端公開Writer仍未開，不把停用按鈕當失敗。注意production-readwrite目前的SOS來源切換問題，修正前不可直接切公開站。
+- A私有Writer gate=false通過只算基礎設施準備，不是實際出庫成功；不建立正式合成交易測試資料。
+- B業務放行且來源接線修正後，再以本人批准的小量實際案例：先SOS/健康處理與歷史，確認傷勢不被改；再物資開始→部分出庫→完整出庫，最後pledged實收→庫存增加→重複收貨/出庫防護。每步重讀詳情及稽核核對；不要為顯示效果改既有數量。已實收取消/刪除須Rules拒絕；部分出庫取消政策未定的情境先不執行。
+- C公告獨立放行後，確認新APK keyId01、Firebase project/default及測試收件裝置；持有人自行選檔簽小量廣播→定向→非收件者拒解→離線中繼／恢復回條→更正／撤回。Python未同步時不能用舊工具更正撤回。發布成功、送達回報、已讀分開。
+- 公告gate可在business gate=false時單獨運作；關公告gate後即使UI仍顯示舊能力，Rules仍拒絕且不留部分pair，刷新歷史更新可用狀態。關gate不撤回舊公告。
+- 401由正常Auth流程重新登入（不交付Token）；403先查相應gate/期限/角色/Rules，不升權繞過。409先重讀版本；未知提交保持原clientRequestId或messageId核對，不改ID盲目重扣。異常時先停相應gate，保留稽核、現有資料與來源，不Cleanup或回補庫存。
+- APK、實際BLE多跳、手機公告接收／解密／回條仍待人工，80/25/16/17的本機測試不能代替。

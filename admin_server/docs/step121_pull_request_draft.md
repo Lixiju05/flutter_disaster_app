@@ -29,3 +29,12 @@ Production Reader 新網址 https://hucares-admin.web.app，原站保留。核�
 51項後端、19項Flutter/Rules通過；兩份Rules各26個居民／互助／Gateway內部檢查，公告/Python-Dart並行沿用回歸。最後Linux Build成功，零流量候選hucares-admin-production-step125-ready有22項限定HTTPS安全檢查通過；主站100%仍00003-h4m，Hosting未重發。兩次建置中的第一份由名稱修正後映像取代，成本與保留紀錄已揭露，不Cleanup。
 
 遠端Android main仍fa03aea，公鑰一致；APK/BLE真機待驗。Hosted正式公告目前仍刻意拒絕，需要獨立發布接線／放行；舊PythonCLI取代鎖尚需同步，不能只開旗標或以SA繞過。step125_acceptance／release_changes／device_test_plan列明分階段放行與今晚流程。Draft保持，不Merge。
+
+
+## STEP12.6公告接線（正式未放行）
+
+獨立production-notice policy/gate/capability；Hosted以Firebase ID Token直接經Firestore Rules提交，無SA公告commit。業務gate撤銷仍保留已驗證讀取／公告登入；公告停用可讀歷史，期滿不阻止整體服務啟動。新增gate候選Rules，成對/取代鎖/併發/冪等沿用V1。
+
+80後端、25一般Flutter/Rules、16公告RO profile、17公告RW profile通過；完整Hosted→本機User Rules發布／冪等／gate拒絕已驗。新Web release與Linux最終映像建置成功，未發布或部署；主Reader00003-h4m及step125-ready候選未變。新policy期滿處理補測後做一次必要重建，費用／舊映像保留已揭露。
+
+新增Writer放行阻礙：prod-readwrite現有SOS資料來源會從health_reports切sos_events，不能直接切公開Hosting；本輪不改UI，最小管理端接線與私有gate=false準備範圍已明列。Python取代鎖與APK/手機仍待驗，正式Rules/IAM/gates/公開寫入/公告都未開。保留Draft，不Merge/main。

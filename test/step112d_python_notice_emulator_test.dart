@@ -10,7 +10,8 @@ import 'step112c_notice_rules_test.dart' as c;
 
 void runPythonNoticeTests(
     {String rulesPath =
-        'admin_server/docs/drafts/step112c_staging.rules.example'}) {
+        'admin_server/docs/drafts/step112c_staging.rules.example',
+    bool seedProductionNoticeGate = false}) {
   test('Python pair/guard compatibility and Python versus Dart concurrency',
       () async {
     HttpOverrides.global = null;
@@ -69,6 +70,30 @@ void runPythonNoticeTests(
           ], owner: true))
               .statusCode,
           200);
+      if (seedProductionNoticeGate) {
+        expect(
+            (await commit([
+              {
+                'update': {
+                  'name':
+                      'projects/$project/databases/(default)/documents/admin_deployment_policies/production-notice',
+                  'fields': {
+                    'enabled': {'booleanValue': true},
+                    'schemaVersion': {'integerValue': '1'},
+                    'approvalId': {'stringValue': 'prod-notice-localtest'},
+                    'expiresAt': {
+                      'timestampValue': DateTime.now()
+                          .toUtc()
+                          .add(const Duration(hours: 3))
+                          .toIso8601String()
+                    }
+                  }
+                }
+              }
+            ], owner: true))
+                .statusCode,
+            200);
+      }
       expect((await commit(vectors['plain'])).statusCode, 200);
       expect((await commit(vectors['targeted'])).statusCode, 200);
       expect((await commit(vectors['correctionLegacy'])).statusCode, 403,

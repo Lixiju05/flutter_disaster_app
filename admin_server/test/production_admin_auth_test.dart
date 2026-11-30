@@ -98,8 +98,15 @@ void main() {
           'exp': time.millisecondsSinceEpoch ~/ 1000 + 3600,
         },
       );
+      expect(
+        (await auth.authenticate(
+          'Bearer $fresh',
+          permission: 'health.read',
+        )).uid,
+        FirebaseAdminFixture.uid,
+      );
       await expectLater(
-        auth.authenticate('Bearer $fresh'),
+        auth.authenticate('Bearer $fresh', permission: 'sos.write'),
         throwsA(isA<ProductionWriteRejected>()),
       );
     },

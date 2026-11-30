@@ -1,3 +1,4 @@
+import 'production_notice_policy.dart';
 import 'production_write_policy.dart';
 import 'controlled_staging.dart';
 import 'dart:io';
@@ -32,6 +33,10 @@ class DeploymentConfig {
   late final ProductionWritePolicy? productionPolicy =
       environment['DEPLOYMENT_PRODUCTION_WRITER'] == 'true'
       ? ProductionWritePolicy.load(environment)
+      : null;
+  late final ProductionNoticePolicy? noticePolicy =
+      environment['DEPLOYMENT_PRODUCTION_NOTICE_ENABLED'] == 'true'
+      ? ProductionNoticePolicy.load(environment)
       : null;
   bool get local => mode == DeploymentMode.emulator;
   bool get production =>
@@ -205,6 +210,13 @@ class DeploymentConfig {
           required('FIRESTORE_WRITER_SERVICE_ACCOUNT') !=
               'hucares-test-writer@hucares-staging.iam.gserviceaccount.com') {
         reject('DEPLOYMENT_CONTROLLED_IDENTITY_REJECTED');
+      }
+    }
+    if (flag('DEPLOYMENT_PRODUCTION_NOTICE_ENABLED')) {
+      try {
+        ProductionNoticePolicy.load(e);
+      } on FormatException {
+        reject('DEPLOYMENT_NOTICE_POLICY_REJECTED');
       }
     }
     final approvedProduction = flag('DEPLOYMENT_PRODUCTION_WRITER');
