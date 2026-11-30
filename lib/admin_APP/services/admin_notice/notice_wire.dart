@@ -41,8 +41,9 @@ String newNoticeId() {
   }
 }
 
+// Production keyId 0x01 rotated by its owner; test keys are configured separately.
 const noticePublicKeys = {
-  1: 'daf8fb8beae09327662cb4ad1c3505f3c45fba6af9c13d7c61e79827f9b312a4'
+  1: 'dada83f076380720009b348a533b2e42ffe0cd91d2418719acb2e4a757e8c579'
 };
 // Pure Dart algorithms, including Flutter Web; never WebCrypto fallbacks.
 final noticeEd = DartEd25519();

@@ -235,8 +235,11 @@ class StagingUiAcceptance {
                   .map((b) => b.toRadixString(16).padLeft(2, '0'))
                   .join() !=
               id ||
-          pub ==
-              'daf8fb8beae09327662cb4ad1c3505f3c45fba6af9c13d7c61e79827f9b312a4' ||
+          {
+            // Neither current nor retired production keys may sign staging tests.
+            'daf8fb8beae09327662cb4ad1c3505f3c45fba6af9c13d7c61e79827f9b312a4',
+            'dada83f076380720009b348a533b2e42ffe0cd91d2418719acb2e4a757e8c579',
+          }.contains(pub) ||
           !await DartEd25519().verify(
             [
               ...utf8.encode('CARES-ADMIN-NOTICE-v1'),
