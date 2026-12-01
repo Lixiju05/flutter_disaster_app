@@ -1,0 +1,228 @@
+{
+  "step": "12.12",
+  "status": "deployed_notice_gate_false_waiting_user_device_confirmation",
+  "baseHead": "e4892f091c17078a9d721346a5101d1bfe29b3a4",
+  "sourceAllowlist": [
+    "admin_server/docs/step1212_acceptance.md",
+    "admin_server/docs/step1212_handoff.md",
+    "admin_server/docs/step1212_change_inventory.json"
+  ],
+  "environment": {
+    "project": "bitchat-android-disaster-app",
+    "database": "(default)",
+    "revision": "hucares-admin-production-business-step1212-notice",
+    "image": "asia-east1-docker.pkg.dev/bitchat-android-disaster-app/hucares-admin/backend@sha256:67b8de5b44b24d13a8eefad7a4976a302ae2ed4b8f8709935150edcae673ed58",
+    "ruleset": "projects/bitchat-android-disaster-app/rulesets/279c6f8c-bfe6-47fa-b98c-c9cb2d4867de",
+    "hosting": {
+      "site": "hucares-admin",
+      "url": "https://hucares-admin.web.app",
+      "release": "sites/hucares-admin/releases/1796111001145000",
+      "version": "sites/hucares-admin/versions/01344ecea55e5bd7",
+      "config": {
+        "headers": [
+          {
+            "headers": {
+              "X-Frame-Options": "DENY",
+              "Cache-Control": "no-cache",
+              "Referrer-Policy": "strict-origin-when-cross-origin",
+              "X-Content-Type-Options": "nosniff"
+            },
+            "glob": "**"
+          },
+          {
+            "headers": {
+              "Cache-Control": "no-store"
+            },
+            "glob": "/api{,/**}"
+          }
+        ],
+        "rewrites": [
+          {
+            "glob": "/api{,/**}",
+            "run": {
+              "serviceId": "hucares-admin-production-business",
+              "region": "asia-east1"
+            }
+          },
+          {
+            "glob": "**",
+            "path": "/index.html"
+          }
+        ]
+      },
+      "webFiles": 38,
+      "noticeCompileFlag": true,
+      "noticeGateEnabled": false,
+      "rollbackVersion": "sites/hucares-admin/versions/1c1f610ae792cc03",
+      "localBuilds": 0,
+      "linuxBuilds": 0
+    },
+    "noticeGateEnabled": false,
+    "noticeBackendConfigured": true,
+    "noticeExpiresAt": "2026-12-02T15:59:59Z",
+    "businessGateIdenticalIncludingUpdateTime": true,
+    "canonicalWrites": false,
+    "legacyNoticeFlag": false,
+    "cwaEnvAndSecretReferenceUnchanged": true,
+    "iamChanges": 0,
+    "runtimeIdentityUnchanged": true,
+    "readerBackupUnchanged": true,
+    "stagingReader": true,
+    "localServices": [
+      {
+        "port": 8091,
+        "http": 200
+      },
+      {
+        "port": 8092,
+        "http": 200
+      },
+      {
+        "port": 8093,
+        "http": 200
+      },
+      {
+        "port": 8094,
+        "http": 200
+      }
+    ],
+    "preservedArtifactHashes": 127,
+    "no8085Operation": true,
+    "minInstances": 0,
+    "maxInstances": 1,
+    "linuxBuilds": 0,
+    "localWebBuilds": 0,
+    "formalNoticesPublished": 0,
+    "formalBusinessTransactions": 0,
+    "formalPrivateKeyAccessed": false
+  },
+  "noticeGate": {
+    "name": "projects/bitchat-android-disaster-app/databases/(default)/documents/admin_deployment_policies/production-notice",
+    "fields": {
+      "schemaVersion": {
+        "integerValue": "1"
+      },
+      "enabled": {
+        "booleanValue": false
+      },
+      "approvalId": {
+        "stringValue": "prod-notice-20261201-demo"
+      },
+      "expiresAt": {
+        "timestampValue": "2026-12-02T15:59:59Z"
+      }
+    },
+    "created": true
+  },
+  "rules": {
+    "ruleset": "projects/bitchat-android-disaster-app/rulesets/279c6f8c-bfe6-47fa-b98c-c9cb2d4867de",
+    "previousRuleset": "projects/bitchat-android-disaster-app/rulesets/83d9fa97-0526-4f4d-946e-78bd7bfc0eb9",
+    "sha256": "5a80732c29cbfbd46c883224c94af954cb2ff98642e811b6a9d63f5cac1036c2",
+    "noticeGateEnabled": false,
+    "businessDataWrites": 0
+  },
+  "rulesPredeploymentBackup": {
+    "path": "C:\\Users\\User\\HuCARES_Backups\\step1212-before-20261201-152012",
+    "files": 3,
+    "sha256Verified": 3,
+    "independentRestoreVerified": 3
+  },
+  "hosting": {
+    "site": "hucares-admin",
+    "url": "https://hucares-admin.web.app",
+    "release": "sites/hucares-admin/releases/1796111001145000",
+    "version": "sites/hucares-admin/versions/01344ecea55e5bd7",
+    "config": {
+      "headers": [
+        {
+          "headers": {
+            "X-Frame-Options": "DENY",
+            "Cache-Control": "no-cache",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
+            "X-Content-Type-Options": "nosniff"
+          },
+          "glob": "**"
+        },
+        {
+          "headers": {
+            "Cache-Control": "no-store"
+          },
+          "glob": "/api{,/**}"
+        }
+      ],
+      "rewrites": [
+        {
+          "glob": "/api{,/**}",
+          "run": {
+            "serviceId": "hucares-admin-production-business",
+            "region": "asia-east1"
+          }
+        },
+        {
+          "glob": "**",
+          "path": "/index.html"
+        }
+      ]
+    },
+    "webFiles": 38,
+    "noticeCompileFlag": true,
+    "noticeGateEnabled": false,
+    "rollbackVersion": "sites/hucares-admin/versions/1c1f610ae792cc03",
+    "localBuilds": 0,
+    "linuxBuilds": 0
+  },
+  "runtime": {
+    "service": "hucares-admin-production-business",
+    "revision": "hucares-admin-production-business-step1212-notice",
+    "candidateUrl": "https://n1212---hucares-admin-production-business-zrpz33lsma-de.a.run.app",
+    "url": "https://hucares-admin-production-business-zrpz33lsma-de.a.run.app",
+    "image": "asia-east1-docker.pkg.dev/bitchat-android-disaster-app/hucares-admin/backend@sha256:67b8de5b44b24d13a8eefad7a4976a302ae2ed4b8f8709935150edcae673ed58",
+    "noticeGateEnabled": false,
+    "formalTraffic": 0,
+    "linuxBuilds": 0
+  },
+  "emulatorTests": {
+    "mode": "rules-final",
+    "exitCode": 0,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 17.9,
+    "errors": []
+  },
+  "https": {
+    "candidate": 22,
+    "hosting": 21,
+    "additional": 6,
+    "passed": true
+  },
+  "remoteBundle": {
+    "sha256": "6050bfcc0b08e0d9cbba0f472bd0e89ce101f0e129f01c4955adce39ba1d9489",
+    "matched": true,
+    "noticeProfile": true
+  },
+  "reusedEvidence": "STEP12.11 backend17 / Flutter-Rules-crypto23 / Hosted notice17, no full regression rerun",
+  "pendingManual": [
+    "Actual installed APK commit/checksum and keyId01",
+    "Correct production project and test device/account scope",
+    "Targeted recipient decryption and nonrecipient rejection",
+    "Broadcast scope approval",
+    "Android/BLE delivery/read/replacement/revoke",
+    "Authenticated production UI and actual CWA data"
+  ],
+  "localWebBuilds": 0,
+  "cloudBuilds": 0,
+  "hostingCliAttempts": 2,
+  "hostingSuccessfulReleases": 1,
+  "newConfigurationRevisions": 1,
+  "iamChanges": 0,
+  "businessGateChanges": 0,
+  "noticeGateActivation": false,
+  "formalBusinessTransactions": 0,
+  "formalNoticePublished": 0,
+  "formalPrivateKeyAccessed": false,
+  "backup": "C:\\Users\\User\\HuCARES_Backups\\step1212-deployment-20261201-154552",
+  "backupVerificationReceipt": ".dart_tool/step1212/backup-verification.json",
+  "gitDeliveryReceipt": ".dart_tool/step1212/delivery.json",
+  "deferredUi": "UI-01-04, rescue details, supply list scrolling, issue entry, pending/remaining demand quantities; not modified"
+}
