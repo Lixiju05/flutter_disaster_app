@@ -1,0 +1,36 @@
+{
+  "stage": "step127",
+  "baseHead": "48425095bc3b0fe0dec59f66539705e74daa16d3",
+  "files": [
+    "admin_server/bin/firebase_deployment_server.dart",
+    "admin_server/docs/step127_acceptance.md",
+    "admin_server/docs/step127_change_inventory.json",
+    "admin_server/docs/step127_cloud_changes.json",
+    "admin_server/docs/step127_public_writer_release.md",
+    "admin_server/lib/services/firebase/health_handling_service.dart",
+    "admin_server/lib/services/firebase/live_readonly_ui.dart",
+    "admin_server/test/step127_source_consistency_test.dart",
+    "lib/admin_APP/screens/emergency_page.dart",
+    "lib/admin_APP/viewModels/emergency_viewModel.dart",
+    "lib/admin_APP/widgets/health_assistance.dart",
+    "lib/admin_APP/widgets/mesh_handling.dart",
+    "lib/admin_APP/widgets/sos_action_history.dart",
+    "lib/core/api_config.dart",
+    "lib/core/repositories/cloud_admin_repository.dart",
+    "test/step127_production_sources_test.dart"
+  ],
+  "excludedLegacyArtifacts": 127,
+  "backup": "C:\\Users\\User\\HuCARES_Backups\\step127_incremental_20261201_090521",
+  "build": {
+    "id": "3541ebf2-7b7e-40df-838b-193a445c7585",
+    "sourceFileCount": 68,
+    "archiveSha256": "9d496b7b90c6262fa609e0f175b353201fa6ec18d2aea3f220efd8829da6cbf3",
+    "sourceMatchesWorkingTree": true
+  },
+  "privateRevision": "hucares-admin-production-business-00001-btq",
+  "publicWriterEnabled": false,
+  "rulesDeployed": false,
+  "noticeEnabled": false,
+  "preservedArtifactsHashMatch": true,
+  "verificationReceipt": "backup verification.json and local .dart_tool/step127/delivery.json (no secrets)"
+}

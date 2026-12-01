@@ -1,3 +1,4 @@
+import 'package:admin_server/services/admin_session_store.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -9,9 +10,11 @@ class DemoServer {
   final String worker;
   final String packages;
   bool allowLegacyWrites = false;
+  final String bootstrapPassword = AdminSessionStore.generateToken();
   Process? process;
   int? port;
-  final HttpClient client = HttpClient();
+  final HttpClient client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 5);
   final List<String> logs = [];
 
   DemoServer(this.directory, this.worker, this.packages);
@@ -21,11 +24,16 @@ class DemoServer {
     final executable =
         '${sdk.path}${Platform.pathSeparator}'
         '${Platform.isWindows ? 'dart.exe' : 'dart'}';
-    process = await Process.start(executable, [
-      if (allowLegacyWrites) '-DALLOW_LEGACY_INVENTORY_WRITES=true',
-      '--packages=$packages',
-      worker,
-    ], workingDirectory: directory.path);
+    process = await Process.start(
+      executable,
+      [
+        if (allowLegacyWrites) '-DALLOW_LEGACY_INVENTORY_WRITES=true',
+        '--packages=$packages',
+        worker,
+      ],
+      workingDirectory: directory.path,
+      environment: {'TEST_SQLITE_ADMIN_PASSWORD': bootstrapPassword},
+    );
     process!.stdout
         .transform(utf8.decoder)
         .transform(const LineSplitter())
@@ -73,10 +81,15 @@ class DemoServer {
     final request = await client.postUrl(Uri.parse('http://127.0.0.1:$port'));
     request.headers.contentType = ContentType.json;
     request.write(jsonEncode(body));
-    final response = await request.close();
+    final response = await request.close().timeout(const Duration(seconds: 10));
     return (
       response.statusCode,
-      jsonDecode(await utf8.decoder.bind(response).join())
+      jsonDecode(
+            await utf8.decoder
+                .bind(response)
+                .join()
+                .timeout(const Duration(seconds: 10)),
+          )
           as Map<String, dynamic>,
     );
   }
@@ -129,9 +142,9 @@ void main() {
     final result = await server.post({
       'type': 'login',
       'username': 'admin_ncnu',
-      'password': '1234',
+      'password': server.bootstrapPassword,
     });
-    print('LOGIN_RESULT: $result');
+    print('LOGIN_RESULT: HTTP ${result.$1}; success=${result.$2['success']}');
     expect(
       result.$1,
       200,
@@ -147,7 +160,7 @@ void main() {
       (await server.post({
         'type': 'login',
         'username': 'admin_ncnu',
-        'password': 'wrong',
+        'password': '${server.bootstrapPassword}-wrong',
       })).$1,
       403,
     );
@@ -248,207 +261,233 @@ void main() {
     );
   });
 
-  test('DEMO：調度三階段、拒絕重複／不足、SQLite 與重開 Server 一致', () async {
-    Future<List<int>> stock(String station) async {
-      final row = (await server.list('getStationInventory', {
-        'stationId': station,
-      })).singleWhere((r) => r['itemId'] == 1);
-      expect(row['itemName'], isA<String>());
-      expect(row['unit'], isA<String>());
-      return [
-        row['stockQty'] as int,
-        row['reservedQty'] as int,
-        row['availableQty'] as int,
-      ];
-    }
+  test(
+    'DEMO：調度三階段、拒絕重複／不足、SQLite 與重開 Server 一致',
+    () async {
+      Future<List<int>> stock(String station) async {
+        final row = (await server.list('getStationInventory', {
+          'stationId': station,
+        })).singleWhere((r) => r['itemId'] == 1);
+        expect(row['itemName'], isA<String>());
+        expect(row['unit'], isA<String>());
+        return [
+          row['stockQty'] as int,
+          row['reservedQty'] as int,
+          row['availableQty'] as int,
+        ];
+      }
 
-    final office = await stock('OFFICE001');
-    final shelter = await stock('S001');
-    final originalInventory = server.read(
-      'SELECT * FROM inventory ORDER BY id',
-    );
-    final originalAllocations = server.read(
-      'SELECT * FROM allocations ORDER BY id',
-    );
-    final create = await server.post({
-      'type': 'createStationTransfer',
-      'toStationId': 'S001',
-      'itemId': 1,
-      'qty': 10,
-      'createdBy': 'admin_ncnu',
-    });
-    expect(create.$1, 200);
-    final id = create.$2['data']['transferId'] as String;
-    expect(create.$2['data']['status'], 'reserved');
-    expect(await stock('OFFICE001'), [
-      office[0],
-      office[1] + 10,
-      office[2] - 10,
-    ]);
-    expect(await stock('S001'), shelter);
-    final reservedList = await server.list('getStationTransfers', {
-      'stationId': 'S001',
-      'status': 'reserved',
-    });
-    expect(reservedList.single['transferId'], id);
-    expect(
-      reservedList.single.keys,
-      containsAll(['itemName', 'unit', 'fromStationName', 'toStationName']),
-    );
-    expect(
-      (await server.post({
-        'type': 'receiveStationTransfer',
-        'transferId': id,
-      })).$1,
-      409,
-    );
-    final insufficient = await server.post({
-      'type': 'createStationTransfer',
-      'toStationId': 'S001',
-      'itemId': 1,
-      'qty': 99999,
-      'createdBy': 'admin_ncnu',
-    });
-    expect(insufficient.$1, 409);
-    expect((await server.list('getStationTransfers')).length, 1);
-    expect(
-      (await server.post({'type': 'shipStationTransfer', 'transferId': id})).$1,
-      200,
-    );
-    expect(await stock('OFFICE001'), [
-      office[0] - 10,
-      office[1],
-      office[2] - 10,
-    ]);
-    expect(await stock('S001'), shelter);
-    expect(
-      (await server.post({'type': 'shipStationTransfer', 'transferId': id})).$1,
-      409,
-    );
-    expect(
-      (await server.post({
-        'type': 'receiveStationTransfer',
-        'transferId': id,
-      })).$1,
-      200,
-    );
-    expect(
-      (await server.post({
-        'type': 'receiveStationTransfer',
-        'transferId': id,
-      })).$1,
-      409,
-    );
-    expect(await stock('S001'), [shelter[0] + 10, shelter[1], shelter[2] + 10]);
-    final received = await server.list('getStationTransfers', {
-      'stationId': 'S001',
-      'status': 'received',
-    });
-    expect(received.single['transferId'], id);
-    expect(received.single['shippedAt'], isNotNull);
-    expect(received.single['receivedAt'], isNotNull);
-    expect(
-      server.read('SELECT * FROM inventory ORDER BY id'),
-      originalInventory,
-    );
-    expect(
-      server.read('SELECT * FROM allocations ORDER BY id'),
-      originalAllocations,
-    );
-    expect(
-      server
-          .read(
-            "SELECT stockQty FROM station_inventory WHERE stationId='S001' AND itemId=1",
-          )
-          .single['stockQty'],
-      shelter[0] + 10,
-    );
-    final stockRows = server.read(
-      'SELECT * FROM station_inventory ORDER BY stationId,itemId',
-    );
-    final transferRows = server.read(
-      'SELECT * FROM station_transfers ORDER BY transferId',
-    );
-    await server.stop();
-    await server.start();
-    expect(
-      server.read('SELECT * FROM station_inventory ORDER BY stationId,itemId'),
-      stockRows,
-    );
-    expect(
-      server.read('SELECT * FROM station_transfers ORDER BY transferId'),
-      transferRows,
-    );
-    expect(
-      (await server.list('getStationTransfers')).single['status'],
-      'received',
-    );
-    expect(await stock('S001'), [shelter[0] + 10, shelter[1], shelter[2] + 10]);
-    print(
-      'TRANSFER_PERSISTENCE_OK: office $office -> ${await stock('OFFICE001')}; shelter $shelter -> ${await stock('S001')}',
-    );
-  });
-
-  test('DEMO：舊寫入預設 409，明確開關可恢復且不碰 OFFICE001', () async {
-    final originalOffice = server.read(
-      "SELECT * FROM station_inventory WHERE stationId='OFFICE001' ORDER BY itemId",
-    );
-    for (final type in ['allocate', 'dispatch', 'cancelAllocation']) {
-      final blocked = await server.post({
-        'type': type,
+      final office = await stock('OFFICE001');
+      final shelter = await stock('S001');
+      final originalInventory = server.read(
+        'SELECT * FROM inventory ORDER BY id',
+      );
+      final originalAllocations = server.read(
+        'SELECT * FROM allocations ORDER BY id',
+      );
+      final create = await server.post({
+        'type': 'createStationTransfer',
+        'toStationId': 'S001',
         'itemId': 1,
         'qty': 10,
-        'zoneId': 'S001',
-        'allocationId': 1,
+        'createdBy': 'admin_ncnu',
       });
-      expect(blocked.$1, 409);
-      expect(blocked.$2['success'], false);
-    }
-    expect(
-      server
-          .read('SELECT stockQty FROM inventory WHERE id=1')
-          .single['stockQty'],
-      120,
-    );
-    await server.stop();
-    server.allowLegacyWrites = true;
-    await server.start();
-    expect(
-      (await server.post({
-        'type': 'allocate',
+      expect(create.$1, 200);
+      final id = create.$2['data']['transferId'] as String;
+      expect(create.$2['data']['status'], 'reserved');
+      expect(await stock('OFFICE001'), [
+        office[0],
+        office[1] + 10,
+        office[2] - 10,
+      ]);
+      expect(await stock('S001'), shelter);
+      final reservedList = await server.list('getStationTransfers', {
+        'stationId': 'S001',
+        'status': 'reserved',
+      });
+      expect(reservedList.single['transferId'], id);
+      expect(
+        reservedList.single.keys,
+        containsAll(['itemName', 'unit', 'fromStationName', 'toStationName']),
+      );
+      expect(
+        (await server.post({
+          'type': 'receiveStationTransfer',
+          'transferId': id,
+        })).$1,
+        409,
+      );
+      final insufficient = await server.post({
+        'type': 'createStationTransfer',
+        'toStationId': 'S001',
         'itemId': 1,
-        'zoneId': 'S001',
-        'qty': 10,
-      })).$1,
-      200,
-    );
-    final allocations = await server.list('getAllocations');
-    final created = allocations
-        .where(
-          (r) => r['zoneId'] == 'S001' && r['itemId'] == 1 && r['qty'] == 10,
-        )
-        .toList();
-    expect(created.length, 1);
-    final id = created.single['allocationId'];
-    expect(
-      (await server.post({'type': 'dispatch', 'allocationId': id})).$1,
-      200,
-    );
-    expect(
-      server.read(
-        "SELECT * FROM station_inventory WHERE stationId='OFFICE001' ORDER BY itemId",
-      ),
-      originalOffice,
-    );
-    expect(
-      server
-          .read('SELECT stockQty FROM inventory WHERE id=1')
-          .single['stockQty'],
-      110,
-    );
-    print('LEGACY_FLOW_DOES_NOT_UPDATE_OFFICE_STATION_STOCK');
-  });
+        'qty': 99999,
+        'createdBy': 'admin_ncnu',
+      });
+      expect(insufficient.$1, 409);
+      expect((await server.list('getStationTransfers')).length, 1);
+      expect(
+        (await server.post({
+          'type': 'shipStationTransfer',
+          'transferId': id,
+        })).$1,
+        200,
+      );
+      expect(await stock('OFFICE001'), [
+        office[0] - 10,
+        office[1],
+        office[2] - 10,
+      ]);
+      expect(await stock('S001'), shelter);
+      expect(
+        (await server.post({
+          'type': 'shipStationTransfer',
+          'transferId': id,
+        })).$1,
+        409,
+      );
+      expect(
+        (await server.post({
+          'type': 'receiveStationTransfer',
+          'transferId': id,
+        })).$1,
+        200,
+      );
+      expect(
+        (await server.post({
+          'type': 'receiveStationTransfer',
+          'transferId': id,
+        })).$1,
+        409,
+      );
+      expect(await stock('S001'), [
+        shelter[0] + 10,
+        shelter[1],
+        shelter[2] + 10,
+      ]);
+      final received = await server.list('getStationTransfers', {
+        'stationId': 'S001',
+        'status': 'received',
+      });
+      expect(received.single['transferId'], id);
+      expect(received.single['shippedAt'], isNotNull);
+      expect(received.single['receivedAt'], isNotNull);
+      expect(
+        server.read('SELECT * FROM inventory ORDER BY id'),
+        originalInventory,
+      );
+      expect(
+        server.read('SELECT * FROM allocations ORDER BY id'),
+        originalAllocations,
+      );
+      expect(
+        server
+            .read(
+              "SELECT stockQty FROM station_inventory WHERE stationId='S001' AND itemId=1",
+            )
+            .single['stockQty'],
+        shelter[0] + 10,
+      );
+      final stockRows = server.read(
+        'SELECT * FROM station_inventory ORDER BY stationId,itemId',
+      );
+      final transferRows = server.read(
+        'SELECT * FROM station_transfers ORDER BY transferId',
+      );
+      await server.stop();
+      await server.start();
+      expect(
+        server.read(
+          'SELECT * FROM station_inventory ORDER BY stationId,itemId',
+        ),
+        stockRows,
+      );
+      expect(
+        server.read('SELECT * FROM station_transfers ORDER BY transferId'),
+        transferRows,
+      );
+      expect(
+        (await server.list('getStationTransfers')).single['status'],
+        'received',
+      );
+      expect(await stock('S001'), [
+        shelter[0] + 10,
+        shelter[1],
+        shelter[2] + 10,
+      ]);
+      print(
+        'TRANSFER_PERSISTENCE_OK: office $office -> ${await stock('OFFICE001')}; shelter $shelter -> ${await stock('S001')}',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
+  test(
+    'DEMO：舊寫入預設 409，明確開關可恢復且不碰 OFFICE001',
+    () async {
+      final originalOffice = server.read(
+        "SELECT * FROM station_inventory WHERE stationId='OFFICE001' ORDER BY itemId",
+      );
+      for (final type in ['allocate', 'dispatch', 'cancelAllocation']) {
+        final blocked = await server.post({
+          'type': type,
+          'itemId': 1,
+          'qty': 10,
+          'zoneId': 'S001',
+          'allocationId': 1,
+        });
+        expect(blocked.$1, 409);
+        expect(blocked.$2['success'], false);
+      }
+      expect(
+        server
+            .read('SELECT stockQty FROM inventory WHERE id=1')
+            .single['stockQty'],
+        120,
+      );
+      await server.stop();
+      server.allowLegacyWrites = true;
+      await server.start();
+      expect(
+        (await server.post({
+          'type': 'allocate',
+          'itemId': 1,
+          'zoneId': 'S001',
+          'qty': 10,
+        })).$1,
+        200,
+      );
+      final allocations = await server.list('getAllocations');
+      final created = allocations
+          .where(
+            (r) => r['zoneId'] == 'S001' && r['itemId'] == 1 && r['qty'] == 10,
+          )
+          .toList();
+      expect(created.length, 1);
+      final id = created.single['allocationId'];
+      expect(
+        (await server.post({'type': 'dispatch', 'allocationId': id})).$1,
+        200,
+      );
+      expect(
+        server.read(
+          "SELECT * FROM station_inventory WHERE stationId='OFFICE001' ORDER BY itemId",
+        ),
+        originalOffice,
+      );
+      expect(
+        server
+            .read('SELECT stockQty FROM inventory WHERE id=1')
+            .single['stockQty'],
+        110,
+      );
+      print('LEGACY_FLOW_DOES_NOT_UPDATE_OFFICE_STATION_STOCK');
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  // Four isolated worker startups retain their individual 30s readiness bounds.
+  // Give the whole restart-persistence scenario a separate finite outer budget.
   test('單中心新需求及配送狀態在重啟後保存，取貨只扣一次', () async {
     Future<Map<String, dynamic>> stock() async =>
         (await server.list('getStationInventory', {
@@ -518,5 +557,5 @@ void main() {
     );
     expect((await stock())['stockQty'], afterPickup['stockQty']);
     expect((await stock())['reservedQty'], afterPickup['reservedQty']);
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

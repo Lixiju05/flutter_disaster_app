@@ -1,3 +1,4 @@
+import '../firebase/local_demo_scope.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -52,20 +53,55 @@ class FirestoreNotificationStore implements NotificationStore {
   final Duration timeout;
   final String databaseId;
   final bool readOnly;
+  final Uri? emulator;
   FirestoreNotificationStore(
     this.projectId,
     this.client, {
     this.timeout = const Duration(seconds: 20),
     this.databaseId = '(default)',
     this.readOnly = false,
-  });
+    this.emulator,
+  }) {
+    if (emulator != null &&
+        (projectId != 'demo-hucares-sos' ||
+            !localDemoDatabase(projectId, databaseId) ||
+            emulator.toString() != 'http://127.0.0.1:9099')) {
+      throw ArgumentError('Local notifications scope rejected');
+    }
+  }
   String get _database => 'projects/$projectId/databases/$databaseId';
-  String _name(String path) => '$_database/documents/$path';
+  String _name(String path) {
+    if (emulator != null) {
+      final p = path.split('/');
+      if (p.any(
+            (s) =>
+                s.isEmpty ||
+                s == '.' ||
+                s == '..' ||
+                s.contains('\\') ||
+                RegExp(r'[\x00-\x1f\x7f]').hasMatch(s),
+          ) ||
+          !(p.length <= 2 &&
+                  {
+                    'users',
+                    'notification_sends',
+                    'broadcasts',
+                  }.contains(p[0]) ||
+              p.length == 4 && p[0] == 'users' && p[2] == 'notifications')) {
+        throw const NotificationException(
+          400,
+          'NOTIFICATION_SCOPE_REJECTED',
+          '通知資源範圍不合法',
+        );
+      }
+    }
+    return '$_database/documents/$path';
+  }
 
   Future<Map<String, dynamic>?> _request(
     String method,
     String path, {
-    Map<String, String>? query,
+    Map<String, Object>? query,
     Map<String, Object?>? body,
     bool missingAllowed = false,
   }) async {
@@ -79,8 +115,11 @@ class FirestoreNotificationStore implements NotificationStore {
     try {
       final request = http.Request(
         method,
-        Uri.https('firestore.googleapis.com', '/v1/$path', query),
+        emulator == null
+            ? Uri.https('firestore.googleapis.com', '/v1/$path', query)
+            : emulator!.replace(path: '/v1/$path', queryParameters: query),
       );
+      request.followRedirects = false;
       request.headers['Content-Type'] = 'application/json';
       if (body != null) request.body = jsonEncode(body);
       final response = await (() async => http.Response.fromStream(
@@ -106,9 +145,16 @@ class FirestoreNotificationStore implements NotificationStore {
           'Firestore 操作未成功，請確認授權、設定及連線後以相同 clientRequestId 重試',
         );
       }
-      return response.body.isEmpty
-          ? {}
-          : jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = response.body.isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(response.body);
+      if (emulator != null &&
+          path.endsWith(':batchGet') &&
+          decoded is List &&
+          decoded.length == 1) {
+        return Map<String, dynamic>.from(decoded.single as Map);
+      }
+      return decoded as Map<String, dynamic>;
     } on NotificationException {
       rethrow;
     } on NotificationConflict {
@@ -147,9 +193,12 @@ class FirestoreNotificationStore implements NotificationStore {
     String? pageToken,
     String? orderBy,
   }) async {
-    final query = <String, String>{'pageSize': '$limit'};
+    final query = <String, Object>{'pageSize': '$limit'};
+    if (collection == 'users') {
+      query['mask.fieldPaths'] = ['id', 'email', 'name', 'phone', 'area'];
+    }
     if (pageToken != null) query['pageToken'] = pageToken;
-    if (orderBy != null) query['orderBy'] = orderBy;
+    if (orderBy != null && emulator == null) query['orderBy'] = orderBy;
     final raw = (await _request('GET', _name(collection), query: query))!;
     return NotificationPage([
       for (final doc in raw['documents'] as List? ?? [])
@@ -243,10 +292,40 @@ class _FirestoreTransaction implements NotificationTransaction {
     if (writes.isNotEmpty) {
       throw StateError('Transaction reads must precede writes');
     }
+    if (store.emulator != null) {
+      // Emulator's GET of a missing document inside a transaction can hang.
+      // batchGet explicitly returns missing and preserves transactional reads.
+      final result = await store._request(
+        'POST',
+        '${store._database}/documents:batchGet',
+        body: {
+          'documents': [store._name(path)],
+          'transaction': token,
+          if (path.startsWith('users/'))
+            'mask': {
+              'fieldPaths': ['id', 'email', 'name', 'phone', 'area'],
+            },
+        },
+      );
+      if (result?.containsKey('missing') == true) return null;
+      final found = result?['found'];
+      if (found is! Map) {
+        throw const NotificationException(
+          503,
+          'FIRESTORE_UNCONFIRMED',
+          '讀取結果未確認',
+        );
+      }
+      return store._document(Map<String, dynamic>.from(found));
+    }
     final raw = await store._request(
       'GET',
       store._name(path),
-      query: {'transaction': token},
+      query: {
+        'transaction': token,
+        if (path.startsWith('users/'))
+          'mask.fieldPaths': ['id', 'email', 'name', 'phone', 'area'],
+      },
       missingAllowed: true,
     );
     return raw == null ? null : store._document(raw);

@@ -1,0 +1,181 @@
+{
+  "environment": {
+    "project": "demo-hucares-sos",
+    "database": "puli-demo",
+    "backend": "127.0.0.1:8086",
+    "web": "127.0.0.1:8091",
+    "syntheticOnly": true
+  },
+  "snapshots": {
+    "before": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "request": {
+        "id": "puli-request-6",
+        "status": "pending",
+        "handlingStatus": "processing",
+        "handlingVersion": 1,
+        "issuedQty": 0,
+        "remainingQty": 3,
+        "issueVersion": 0
+      },
+      "pledge": {
+        "id": "puli-pledge-6",
+        "status": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 0,
+        "receiptStatus": "pending"
+      },
+      "stockQty": 12,
+      "許家豪": {
+        "healthStatus": "輕傷",
+        "linkedSos": false,
+        "handlingStatus": "completed",
+        "version": 2,
+        "independentHealthActions": 2,
+        "effectiveActions": 2
+      },
+      "李承恩": {
+        "healthStatus": "輕傷",
+        "linkedSos": true,
+        "handlingStatus": "pending",
+        "version": 0,
+        "independentHealthActions": 0,
+        "effectiveActions": 0
+      },
+      "healthCounts": {
+        "total": 18,
+        "safe": 8,
+        "injured": 6,
+        "critical": 3,
+        "unknown": 0,
+        "undeclared": 1
+      },
+      "movements": []
+    },
+    "after-issue-complete": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "request": {
+        "id": "puli-request-6",
+        "status": "pending",
+        "handlingStatus": "completed",
+        "handlingVersion": 2,
+        "issuedQty": 3,
+        "remainingQty": 0,
+        "issueVersion": 1
+      },
+      "pledge": {
+        "id": "puli-pledge-6",
+        "status": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 0,
+        "receiptStatus": "pending"
+      },
+      "stockQty": 9,
+      "許家豪": {
+        "healthStatus": "輕傷",
+        "linkedSos": false,
+        "handlingStatus": "completed",
+        "version": 2,
+        "independentHealthActions": 2,
+        "effectiveActions": 2
+      },
+      "李承恩": {
+        "healthStatus": "輕傷",
+        "linkedSos": true,
+        "handlingStatus": "completed",
+        "version": 2,
+        "independentHealthActions": 0,
+        "effectiveActions": 2
+      },
+      "healthCounts": {
+        "total": 18,
+        "safe": 8,
+        "injured": 6,
+        "critical": 3,
+        "unknown": 0,
+        "undeclared": 1
+      },
+      "movements": [
+        {
+          "type": "issueInventory",
+          "qty": -3,
+          "beforeQty": 12,
+          "afterQty": 9,
+          "request": true,
+          "pledge": false
+        }
+      ]
+    },
+    "after-receipt": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "request": {
+        "id": "puli-request-6",
+        "status": "pending",
+        "handlingStatus": "completed",
+        "handlingVersion": 2,
+        "issuedQty": 3,
+        "remainingQty": 0,
+        "issueVersion": 1
+      },
+      "pledge": {
+        "id": "puli-pledge-6",
+        "status": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 3,
+        "receiptStatus": "received"
+      },
+      "stockQty": 12,
+      "許家豪": {
+        "healthStatus": "輕傷",
+        "linkedSos": false,
+        "handlingStatus": "completed",
+        "version": 2,
+        "independentHealthActions": 2,
+        "effectiveActions": 2
+      },
+      "李承恩": {
+        "healthStatus": "輕傷",
+        "linkedSos": true,
+        "handlingStatus": "completed",
+        "version": 2,
+        "independentHealthActions": 0,
+        "effectiveActions": 2
+      },
+      "healthCounts": {
+        "total": 18,
+        "safe": 8,
+        "injured": 6,
+        "critical": 3,
+        "unknown": 0,
+        "undeclared": 1
+      },
+      "movements": [
+        {
+          "type": "issueInventory",
+          "qty": -3,
+          "beforeQty": 12,
+          "afterQty": 9,
+          "request": true,
+          "pledge": false
+        },
+        {
+          "type": "confirmSupplyPledgeReceipt",
+          "qty": 3,
+          "beforeQty": 9,
+          "afterQty": 12,
+          "request": false,
+          "pledge": true
+        }
+      ]
+    }
+  },
+  "browserOperations": {
+    "independentHealth": "list start then complete, version 2, 2 actions",
+    "linkedSos": "list start then complete; health and emergency both completed; 2 SOS actions and 0 standalone health actions",
+    "issue": "request 6 issued 3 then completed; stock 12 to 9",
+    "receipt": "pledge 6 promised 4, received 3; stock 9 to 12; donor delivered unchanged"
+  }
+}

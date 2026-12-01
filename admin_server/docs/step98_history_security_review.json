@@ -1,0 +1,235 @@
+{
+  "historyRewritten": false,
+  "valuesPrinted": false,
+  "knownSourceHistoryFindings": [
+    {
+      "path": "lib/admin_APP/screens/dashboard_page.dart",
+      "reachableRevisionsChecked": 25,
+      "affectedRevisions": [
+        {
+          "commit": "6f4f4ae33cb4bb69de3a70ae80165ced34226ae0",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "6b7128c3474a28524eeb4f5fc9dc378385a18be4",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "55681c521f83041155d9380c50206c2cc89e34c0",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "756cb9ed5e653c97f3dd29231b9864eb11475beb",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "c4a227c874eedafd901ef2886fb89a4427d948e6",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "8240d06810aff194d2b30d28ab7ff6aa39e85323",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "676ce9e5c69a9954b6ad3ca9f3b731d2c0d57301",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "d9aa0d51d8605981bd863b482231d52b07163aa1",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "8f9591a4c9ac8899fa2b00c52dd8ecb54a1e9914",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "4e415e93617725dd32009875375f455f5545e755",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "ed68a764397210513e9a2415065a403a3ebcec9d",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "e12cb2731e87c185ceb2087a2fd193d2fc1dff29",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        }
+      ]
+    },
+    {
+      "path": "lib/admin_APP/viewModels/weather_viewmodel.dart",
+      "reachableRevisionsChecked": 3,
+      "affectedRevisions": [
+        {
+          "commit": "8f9591a4c9ac8899fa2b00c52dd8ecb54a1e9914",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "ed68a764397210513e9a2415065a403a3ebcec9d",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        },
+        {
+          "commit": "e12cb2731e87c185ceb2087a2fd193d2fc1dff29",
+          "weatherCredentialLiteral": true,
+          "embeddedDemoCredential": false
+        }
+      ]
+    },
+    {
+      "path": "admin_server/lib/database/database_service.dart",
+      "reachableRevisionsChecked": 41,
+      "affectedRevisions": [
+        {
+          "commit": "6f4f4ae33cb4bb69de3a70ae80165ced34226ae0",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "04349d57a9392a0ac7ba44870b458e11731b5bf8",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "0c50e7c6eee6c1fee6394d04133ef4b05c9efbe6",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "d30c420e0ecb83036f5579016e8b5ee37337e4f7",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "c9af852c7e380562157882c7dc9879d4ef6d581e",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "c0901160778636b7606528b553d91188f6a778e4",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "7a688b1471eba6c773b9210740dda001154fb41d",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "676ce9e5c69a9954b6ad3ca9f3b731d2c0d57301",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "cf460c62842d026d0cc0db8afd3c874dd895a58e",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "26cb935de3227f2256e3dadfd1e4bb2e5b11fb29",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "e8f177e685e9e0a10ca38263c2d60e81623bb677",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "40236bcae77d50142e64b5dce4af33ee16df439e",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "e752f320248d4e86b4ebb4d7501c27410785490e",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "314857f97859a52b7cc2cf23c2c16f966e41ed8f",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "cddeda7d7cb6ac1004801b5c3082c21163b8a33f",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "cd587fe7e38ce8bb8ff0ffec13cb769035938efa",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "4e415e93617725dd32009875375f455f5545e755",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "330a184e5c256b3e5055f847a37b19b21468f35c",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "60e9890f4a38dea24ce4df8ac3ede5321a4eb84a",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "812b65912ca9c30429c7e22beba755ec6c6b9f27",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "1fe945af9dcf00109cd1787a88d9970ce57555a9",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "7b20e2ac41539bc9278cea21d92b6b90cc2c09ee",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "7bcfa4859f10147639897949872b5bcd4bef7734",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "e17af062cfe9db218769d6cabcf7181ca1a1568d",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        },
+        {
+          "commit": "b9e4de37223211a45e08c64e7bed92524e7f5241",
+          "weatherCredentialLiteral": false,
+          "embeddedDemoCredential": true
+        }
+      ]
+    }
+  ],
+  "historicalSensitiveNamedPathsMetadataOnly": [
+    "admin_server/cert.pem",
+    "admin_server/cert.zip",
+    "admin_server/certs/server.key",
+    "admin_server/data/admin.db",
+    "admin_server/data/admin.db.example",
+    "admin_server/data/admin_backup_20261006.db",
+    "admin_server/data/admin_backup_before_demo.db",
+    "admin_server/key.pem"
+  ],
+  "note": "Key restriction/rotation and historical data/privacy review require owner action; no revocation or cloud changes performed"
+}

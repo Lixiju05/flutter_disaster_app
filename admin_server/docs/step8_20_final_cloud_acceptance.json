@@ -1,0 +1,236 @@
+{
+    "sourceFiles":  [
+                        "create_receipt.json",
+                        "remaining_queries.json"
+                    ],
+    "project":  "hucares-staging",
+    "database":  "(default)",
+    "seedState":  "created_and_verified",
+    "proposalHash":  "08711186b4bbf702c18db50eb3a0e9098c09291253a9eb63d94ac80865679298",
+    "createdPaths":  [
+                         "users/stg820-user-a",
+                         "health_reports/stg820-user-a",
+                         "users/stg820-user-b",
+                         "health_reports/stg820-user-b",
+                         "users/stg820-user-c",
+                         "health_reports/stg820-user-c",
+                         "supply_items/stg820-item-a",
+                         "supply_requests/stg820-request-a",
+                         "supply_items/stg820-item-b",
+                         "supply_requests/stg820-request-b",
+                         "supply_pledges/stg820-pledge-a",
+                         "supply_pledges/stg820-pledge-b",
+                         "supply_pledges/stg820-pledge-c",
+                         "sos_events/stg820-sos-a"
+                     ],
+    "cleanupApproved":  false,
+    "queryScope":  "remaining",
+    "summary":  {
+                    "success_with_data":  28,
+                    "success_no_data":  0,
+                    "not_verified":  0,
+                    "index_required":  0,
+                    "error":  0
+                },
+    "firestoreRequests":  28,
+    "firestoreWrites":  0,
+    "fullIndexCoverageClaimed":  false,
+    "results":  [
+                    {
+                        "query":  "sos.list",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "sos.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "users.list",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "users.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "users.detail",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "users.exact.name",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "users.exact.name.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "users.exact.area",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "users.exact.area.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "health.list",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "health.detail",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "health.sos_source_page_filter",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "health.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_items.list",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_items.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_items.detail",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply.items.exact_name_unit",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_requests.list",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply.handling.list_join",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_requests.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_requests.detail",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply.handling.detail",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_pledges.list",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_pledges.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_pledges.detail",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_operations.list",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_operations.next_page",
+                        "status":  "success_with_data",
+                        "returnedCount":  2,
+                        "reason":  null,
+                        "code":  null
+                    },
+                    {
+                        "query":  "supply_operations.detail",
+                        "status":  "success_with_data",
+                        "returnedCount":  1,
+                        "reason":  null,
+                        "code":  null
+                    }
+                ]
+}

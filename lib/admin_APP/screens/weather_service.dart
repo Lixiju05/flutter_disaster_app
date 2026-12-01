@@ -1,6 +1,5 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import '../services/admin_api_client.dart';
 
 // ══════════════════════════════════════════════════════════
 // DATA MODELS
@@ -43,21 +42,21 @@ class DisasterAlert {
 // ══════════════════════════════════════════════════════════
 
 class WeatherService {
-  static const String _cwaBase =
-      'https://opendata.cwa.gov.tw/api/v1/rest/datastore';
-
-  static String _auth(String apiKey) {
-    return apiKey.isNotEmpty ? '&Authorization=$apiKey' : '';
+  static Future<Map<String, dynamic>> _dataset(String dataset) async {
+    final response = await AdminApiClient.shared
+        .post({'type': 'getWeatherData', 'dataset': dataset});
+    final data = response['data'];
+    if (data is! Map || data['records'] is! Map)
+      throw const FormatException('WEATHER_RESPONSE_INVALID');
+    return Map<String, dynamic>.from(data);
   }
 
-  static Future<List<DisasterAlert>> fetchAllAlerts({
-    String apiKey = '',
-  }) async {
+  static Future<List<DisasterAlert>> fetchAllAlerts() async {
     try {
       final results = await Future.wait([
-        fetchEarthquakes(apiKey: apiKey),
-        fetchHeavyRain(apiKey: apiKey),
-        fetchTyphoons(apiKey: apiKey),
+        fetchEarthquakes(),
+        fetchHeavyRain(),
+        fetchTyphoons(),
       ]);
 
       final all = results.expand((e) => e).toList();
@@ -66,23 +65,13 @@ class WeatherService {
       return all;
     } catch (e) {
       debugPrint('[WeatherService] fetchAllAlerts error: $e');
-      return [];
+      rethrow;
     }
   }
 
-  static Future<List<DisasterAlert>> fetchEarthquakes({
-    String apiKey = '',
-  }) async {
+  static Future<List<DisasterAlert>> fetchEarthquakes() async {
     try {
-      final url = '$_cwaBase/E-A0015-001?format=JSON&limit=5${_auth(apiKey)}';
-
-      final res = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 12));
-
-      if (res.statusCode != 200) return [];
-
-      final data = jsonDecode(res.body);
+      final data = await _dataset('E-A0015-001');
       final records = data['records']?['Earthquake'] as List<dynamic>? ?? [];
 
       return records.map<DisasterAlert>((e) {
@@ -94,9 +83,9 @@ class WeatherService {
 
         DateTime time;
         try {
-          time = DateTime.parse(info['OriginTime']?.toString() ?? '');
+          time = _cwaTime(info['OriginTime']);
         } catch (_) {
-          time = DateTime.now();
+          throw const FormatException('WEATHER_TIME_INVALID');
         }
 
         final magVal = _toDouble(mag);
@@ -122,40 +111,26 @@ class WeatherService {
       }).toList();
     } catch (e) {
       debugPrint('[WeatherService] 地震 error: $e');
-      return [];
+      rethrow;
     }
   }
 
-  static Future<List<DisasterAlert>> fetchHeavyRain({
-    String apiKey = '',
-  }) async {
+  static Future<List<DisasterAlert>> fetchHeavyRain() async {
     try {
-      final url = '$_cwaBase/W-C0033-001?format=JSON${_auth(apiKey)}';
-
-      final res = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 12));
-
-      if (res.statusCode != 200) return [];
-
-      final data = jsonDecode(res.body);
+      final data = await _dataset('W-C0033-001');
       final records = data['records'];
 
       final List<dynamic> locations =
-          records?['location'] ??
-          records?['Location'] ??
-          [];
+          records?['location'] ?? records?['Location'] ?? [];
 
       final List<DisasterAlert> alerts = [];
 
       for (final loc in locations) {
-        final locationName =
-            loc['locationName']?.toString() ??
+        final locationName = loc['locationName']?.toString() ??
             loc['LocationName']?.toString() ??
             '未知地區';
 
-        final hazardsRaw =
-            loc['hazardConditions']?['hazards'] ??
+        final hazardsRaw = loc['hazardConditions']?['hazards'] ??
             loc['hazardConditions']?['hazard'] ??
             loc['HazardConditions']?['Hazards'];
 
@@ -181,13 +156,13 @@ class WeatherService {
 
           DateTime time;
           try {
-            time = DateTime.parse(
+            time = _cwaTime(
               h['validTime']?['startTime']?.toString() ??
                   h['validTime']?['startCondition']?['startTime']?.toString() ??
                   '',
             );
           } catch (_) {
-            time = DateTime.now();
+            throw const FormatException('WEATHER_TIME_INVALID');
           }
 
           final title = '$phenomena $significance'.trim();
@@ -210,66 +185,68 @@ class WeatherService {
       return alerts;
     } catch (e) {
       debugPrint('[WeatherService] 豪雨 error: $e');
-      return [];
+      rethrow;
     }
   }
 
-  static Future<List<DisasterAlert>> fetchTyphoons({
-    String apiKey = '',
-  }) async {
+  static Future<List<DisasterAlert>> fetchTyphoons() async {
     try {
-      final url = '$_cwaBase/W-C0034-005?format=JSON${_auth(apiKey)}';
+      final data = await _dataset('W-C0034-005');
 
-      final res = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 12));
-
-      if (res.statusCode != 200) return [];
-
-      final data = jsonDecode(res.body);
-
-      final records =
-          data['records']?['tropicalCyclones']?['tropicalCyclone']
-              as List<dynamic>? ??
-              [];
+      final container = data['records']?['TropicalCyclones'] ??
+          data['records']?['tropicalCyclones'];
+      final records = (container?['TropicalCyclone'] ??
+          container?['tropicalCyclone'] ??
+          []) as List<dynamic>;
 
       return records.map<DisasterAlert>((t) {
-        final name =
+        final name = t['CwaTyphoonName']?.toString() ??
             t['cwaTyphoonName']?.toString() ??
+            t['TyphoonName']?.toString() ??
             t['typhoonName']?.toString() ??
-            '颱風';
-
-        final fixes = t['fix'] as List<dynamic>? ?? [];
-        final latest = fixes.isNotEmpty ? fixes.last : {};
-
-        DateTime time;
-        try {
-          time = DateTime.parse(latest['fixTime']?.toString() ?? '');
-        } catch (_) {
-          time = DateTime.now();
+            '熱帶氣旋';
+        final fixes = (t['AnalysisData']?['Fix'] ??
+            t['analysisData']?['fix'] ??
+            t['fix'] ??
+            []) as List<dynamic>;
+        // Use observed analysis times, never future forecast positions.
+        final times =
+            fixes.map((f) => _cwaTime(f['DateTime'] ?? f['fixTime'])).toList();
+        if (times.isEmpty) {
+          throw const FormatException('WEATHER_TIME_INVALID');
         }
-
+        final time = times.reduce((a, b) => a.isAfter(b) ? a : b);
         return DisasterAlert(
-          id: t['typhoonNo']?.toString() ?? 'TY_${time.millisecondsSinceEpoch}',
+          id: '${t['Year'] ?? t['year'] ?? time.year}_${t['CwaTyNo'] ?? t['cwaTyNo'] ?? t['typhoonNo'] ?? name}',
           type: DisasterType.typhoon,
-          title: '$name 颱風警報',
-          description: '颱風資料更新，請注意風雨與海面狀況。',
-          location: '台灣附近海域',
+          title: '$name 熱帶氣旋資料',
+          description: '氣象署來源分析資料，請核對資料時間；此資料不等同已發布颱風警報。',
+          location: '西北太平洋及南海',
           time: time,
-          severity: '重度',
+          severity: '資料',
           raw: Map<String, dynamic>.from(t),
         );
       }).toList();
     } catch (e) {
       debugPrint('[WeatherService] 颱風 error: $e');
-      return [];
+      rethrow;
     }
   }
 
+  // CWA unzoned civil times are Taiwan UTC+08:00, independent of browser locale.
+  static DateTime _cwaTime(Object? value) {
+    var text = value?.toString().trim() ?? '';
+    if (text.isEmpty) throw const FormatException('WEATHER_TIME_INVALID');
+    if (!RegExp(r'(Z|[+-]\d{2}:?\d{2})$', caseSensitive: false)
+        .hasMatch(text)) {
+      text += '+08:00';
+    }
+    return DateTime.tryParse(text)?.toUtc() ??
+        (throw const FormatException('WEATHER_TIME_INVALID'));
+  }
+
   static String _rainSeverity(String text) {
-    if (text.contains('超大豪雨') ||
-        text.contains('大豪雨') ||
-        text.contains('豪雨')) {
+    if (text.contains('超大豪雨') || text.contains('大豪雨') || text.contains('豪雨')) {
       return '重度';
     }
 
@@ -286,4 +263,3 @@ class WeatherService {
     return double.tryParse(v.toString()) ?? 0.0;
   }
 }
-

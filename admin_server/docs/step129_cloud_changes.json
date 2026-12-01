@@ -1,0 +1,102 @@
+{
+  "manualEvidence": {
+    "status": "STEP128_PRIVATE_ADMIN_CHECK_PASSED",
+    "project": "bitchat-android-disaster-app",
+    "authenticatedRead": true,
+    "sourceParity": true,
+    "sourceScope": "first_3_current_snapshots",
+    "queryCoverage": "no_data",
+    "gateBeforeArgumentValidationDenied": 4,
+    "noticeEnabled": false,
+    "businessDataWrites": 0,
+    "writerImpersonationVerified": false
+  },
+  "deployment": {
+    "project": "bitchat-android-disaster-app",
+    "database": "(default)",
+    "private": true,
+    "service": "hucares-admin-production-business",
+    "url": "https://hucares-admin-production-business-zrpz33lsma-de.a.run.app",
+    "revision": "hucares-admin-production-business-step129-final",
+    "previousRevision": "hucares-admin-production-business-00001-btq",
+    "imageDigest": "sha256:67b8de5b44b24d13a8eefad7a4976a302ae2ed4b8f8709935150edcae673ed58",
+    "runtime": "hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com",
+    "writer": "hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com",
+    "gateEnabled": false,
+    "canonicalSosWrites": false,
+    "healthWritesConfigured": "true",
+    "supplyMeshWritesConfigured": "true",
+    "noticeEnabled": false,
+    "iamChanged": false,
+    "publicReaderTrafficChanged": false,
+    "buildId": "b831eaca-dc2a-4c30-b64c-e041b1d924db",
+    "resources": {
+      "limits": {
+        "cpu": "1",
+        "memory": "512Mi"
+      }
+    },
+    "scaling": {
+      "autoscaling.knative.dev/maxScale": "1",
+      "run.googleapis.com/client-name": "gcloud",
+      "run.googleapis.com/client-version": "593.0.0",
+      "run.googleapis.com/cpu-throttling": "true",
+      "run.googleapis.com/startup-cpu-boost": "true"
+    }
+  },
+  "writerRuntimeEvidence": {
+    "status": "actual_runtime_impersonation_and_control_read_passed",
+    "proof": [
+      {
+        "timestamp": "2026-12-01T02:22:07.745534Z",
+        "revision": "hucares-admin-production-business-step129-final",
+        "businessDataWrites": 0,
+        "databaseId": "(default)",
+        "event": "production_writer_access_preflight_passed",
+        "operation": "fixed_gate_document_get",
+        "projectId": "bitchat-android-disaster-app",
+        "runtimeServiceAccount": "hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com",
+        "writerServiceAccount": "hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com"
+      }
+    ],
+    "extraIamGranted": false,
+    "businessDataWrites": 0,
+    "scope": "existing production-writer control document, not business transaction"
+  },
+  "rules": {
+    "project": "bitchat-android-disaster-app",
+    "database": "(default)",
+    "status": "business_rules_deployed_verified",
+    "previousRuleset": "projects/bitchat-android-disaster-app/rulesets/d385b20a-6b36-4ef4-984c-449b442cee6a",
+    "ruleset": "projects/bitchat-android-disaster-app/rulesets/83d9fa97-0526-4f4d-946e-78bd7bfc0eb9",
+    "sourceLfSha256": "087ac6b7f409a821542712251384adda0b5beb85be1e6fd6ba62cd8f3180263f",
+    "approvedWindowsRawSha256": "43045fb14aed96def7bd49d616e3a0daa0b178d950a47a5b3f7982b66268f647",
+    "unchangedCollections": [
+      "admins",
+      "rescuers",
+      "users",
+      "health_reports",
+      "health_report_sensitive",
+      "reporter_handles",
+      "mesh_reports",
+      "mesh_supply_packets",
+      "admin_notices",
+      "admin_notice_records",
+      "supply_requests",
+      "pledges"
+    ],
+    "noticeRulesChanged": false,
+    "inventoryDataWrites": 0,
+    "businessDataWrites": 0,
+    "rollbackRelease": "projects/bitchat-android-disaster-app/rulesets/d385b20a-6b36-4ef4-984c-449b442cee6a",
+    "backup": "C:\\Users\\User\\HuCARES_Backups\\step129_rules_before_20261201_101306_2fb8f018",
+    "updateTime": "2026-12-01T02:15:05.856430Z"
+  },
+  "extraIamChanges": false,
+  "businessGateEnabled": false,
+  "noticeEnabled": false,
+  "publicHostingChanged": false,
+  "businessDataWrites": 0,
+  "linuxBuilds": 2,
+  "knownSupersededFailedRevision": "hucares-admin-production-business-step129-safe"
+}

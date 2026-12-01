@@ -1,0 +1,94 @@
+[
+  {
+    "title": "共用金鑰",
+    "fields": {
+      "admin Ed25519 seed": "1400079ad9d2b9d0728405120c081de046ea67a696bbbc1575b97ba7d8d03085",
+      "admin Ed25519 public (keyId 0x01)": "10f835a2f82b877a2c1c705ef3c71d3640a40b4e39f6ca4197c17eaefb05a176",
+      "recipient-1 X25519 private": "543430b3141351317d1fc752adafabb51eea760014c56ef649db958aee664b12",
+      "recipient-1 X25519 public": "b4177f14809dedec48eb6fc12446868827c750a0733e4c9683f729711941ea4b",
+      "recipient-2 X25519 private": "9ca79b4e47da69ee9e5f577e7354942ddae23de0df9bac70a03fc397827c1473",
+      "recipient-2 X25519 public": "7bd70cbf387e97a5d30a57fb0e7e31ac671ecd447d8f0f49b6b5c5eb85ba0d1e",
+      "outsider X25519 private（不是收件者）": "25c0ec1c0a16c67a57e0bd636008e61851a10ff8f27ebe488fd07cb570ef5ce0"
+    }
+  },
+  {
+    "title": "V1 廣播（緊急）",
+    "fields": {
+      "messageId": "a1b2c3d4e5f60718",
+      "issuedAt": 1792627200000,
+      "expiresAt": 1792648800000,
+      "content (UTF-8)": "土石流警戒：請立即撤離至大同國小避難所",
+      "content bytes": 57,
+      "payload bytes": 157,
+      "payload": "01010103a1b2c3d4e5f60718000001a160e85000000001a16231e7000000000000000000e59c9fe79fb3e6b581e8ada6e68892efbc9ae8ab8be7ab8be58db3e692a4e99ba2e887b3e5a4a7e5908ce59c8be5b08fe981bfe99ba3e689805c770d5b6d3a8d4165dd74006650f7c96b1fab54ec1340438ad884db367d8a7f2d02889bc878922000ad2616d9dbaa019eeaeeecc4af17d7813bb76eb8a5a60b"
+    }
+  },
+  {
+    "title": "V2 組播（重要，2 位收件者）",
+    "fields": {
+      "messageId": "0f1e2d3c4b5a6978",
+      "issuedAt": 1792627200000,
+      "expiresAt": 1792634400000,
+      "content (UTF-8)": "救援人員約 10 分鐘內抵達，請留在原地",
+      "content bytes": 52,
+      "ephemeral X25519 private": "72e87dd33fc95391ead3064bcd6040ee1a5a166fe577bb1a2f6392a0c2500f9e",
+      "ephemeral X25519 public": "a722369abb0be24a97efa8dba00415b782bd5cd532f5e8f95987deb52161d900",
+      "contentKey": "5a9af80bf6d4c7425057634d4e7b62fc0d6231ffc5c7979a68593d895f2fcc7b",
+      "nonce": "b843ea2414803cdaa677b432",
+      "recipient-1 shared": "d34a603d568c019c3b14e882f037a75369c1a4e394ac00d7676ae3145afd9513",
+      "recipient-1 tag": "b043ecb010281c9b",
+      "recipient-1 kek": "68ce45a2e46107fa604f01c87171dd7d9e1af87e7ef008697829ccac71817de5",
+      "recipient-1 wrappedKey": "3254bda912b5c0b8301862853f0abf819378c981bb379ff31070f1252eaeb19e",
+      "recipient-2 tag": "cd088fb1bd9143ce",
+      "recipient-2 wrappedKey": "43fb345512ecf908e41ec2e45803d25bea94f03a26de91c2192764c31b4e8b6e",
+      "payload bytes": 293,
+      "payload": "010201020f1e2d3c4b5a6978000001a160e85000000001a161562d000000000000000000a722369abb0be24a97efa8dba00415b782bd5cd532f5e8f95987deb52161d90002b043ecb010281c9b3254bda912b5c0b8301862853f0abf819378c981bb379ff31070f1252eaeb19ecd088fb1bd9143ce43fb345512ecf908e41ec2e45803d25bea94f03a26de91c2192764c31b4e8b6eb843ea2414803cdaa677b4324f0050264e816da8b115eab31257532f764ffd206d987e2c08186fe49189cc8f9c68eb3b19dd9a3aef555d8a1c7a5b7237a4f26a436230b849125eb14fb732fed8ea7eb2e6449ee9b545e158b8a68e24b6e4cc687ed7268cb41dfd34f59918328a56cbb2237ecacd35555446cb428df5e6fc4b95b6590d8f0342f1a3c729c0f03e58540d"
+    }
+  },
+  {
+    "title": "V3 撤回 V1（不帶內容的取代）",
+    "fields": {
+      "messageId": "5566778899aabbcc",
+      "issuedAt": 1792627800000,
+      "expiresAt": 1792648800000,
+      "replaces": "a1b2c3d4e5f60718",
+      "payload bytes": 100,
+      "payload": "010101035566778899aabbcc000001a160f177c0000001a16231e700a1b2c3d4e5f60718906c626ca840e351bfaa44b6778bc7ca50e99aa5470cb920602c403d45763debcff0ff88c8cd9d7db40447416a64671333382ec93cd5f3fda36fcbe1f5b54301"
+    }
+  },
+  {
+    "title": "V4 竄改 V1 的 level（0x03 → 0x01），驗簽必須失敗",
+    "fields": {
+      "payload": "01010101a1b2c3d4e5f60718000001a160e85000000001a16231e7000000000000000000e59c9fe79fb3e6b581e8ada6e68892efbc9ae8ab8be7ab8be58db3e692a4e99ba2e887b3e5a4a7e5908ce59c8be5b08fe981bfe99ba3e689805c770d5b6d3a8d4165dd74006650f7c96b1fab54ec1340438ad884db367d8a7f2d02889bc878922000ad2616d9dbaa019eeaeeecc4af17d7813bb76eb8a5a60b"
+    }
+  },
+  {
+    "title": "V5 組播（緊急，5 個收件裝置，外層封包超過 512 bytes）",
+    "fields": {
+      "messageId": "7a5b3c1d9e8f6a42",
+      "issuedAt": 1792627200000,
+      "expiresAt": 1792641600000,
+      "content (UTF-8)": "第三救援隊、第五救援隊及醫療組請注意：大同國小避難所東側通道已因土石崩落封閉，請改由北側中山路進入。現場約有四十名民眾，其中六人需要擔架後送，請攜帶擔架與氧氣瓶，抵達後立即向現場指揮官回報抵達的人數。",
+      "content bytes": 300,
+      "recipient-3 X25519 private": "78da96d74d479ba3f82e74d10911557b18591b30c4c7cf840ec00907fc6e61e8",
+      "recipient-3 X25519 public": "a329a3497cdaff7178e3242e11ec65c0c65264993b3d0bb181b695538456c760",
+      "recipient-4 X25519 private": "c1946f5a8ac3042aedec7f9ce1c2ff032de7d48c4bc6adfe2e97aa49ef43e589",
+      "recipient-4 X25519 public": "67463a97e6852a5fe18f45268bb0abf449be13e17eed36684fbfa2ccf8e37e12",
+      "recipient-5 X25519 private": "3beeb0d9c85e9720e2d67f625525749c2bfd7fe0bdd38ac44db7022da09ff6bb",
+      "recipient-5 X25519 public": "47fb178e09a1c1481b5da4106966c801444320df0d12dccbc15420bc2c43324b",
+      "ephemeral X25519 private": "75dc5e6dbfc486931c91111eb8e23c7bbeaa28a944957b0e3aeeef58a3de2540",
+      "ephemeral X25519 public": "7ff2642665620d4564fdd4296d74d00b6d4345dbccce0804f17e97afda62b34c",
+      "contentKey": "69fada4a6edb29be916232fce2827807b9d7f3bceccd3f31ed421285e0e1bc7b",
+      "nonce": "31aebc49d7fa19563d19c990",
+      "entry order": "recipient-4, recipient-1, recipient-5, recipient-3, recipient-2",
+      "recipient-4 tag": "d37191cc72eaab65",
+      "recipient-1 tag": "a325be078784b61a",
+      "recipient-5 tag": "024b1a23ea7ee3c9",
+      "recipient-3 tag": "c7cc646682afe82e",
+      "recipient-2 tag": "9bee11ce396fb1f8",
+      "payload bytes": 661,
+      "outer packet bytes": 683,
+      "payload": "010201037a5b3c1d9e8f6a42000001a160e85000000001a161c40a0000000000000000007ff2642665620d4564fdd4296d74d00b6d4345dbccce0804f17e97afda62b34c05d37191cc72eaab65dfb1ea60c9df00f27fd9be3fed2f4020b73319d86fe072243fa78dc224df5610a325be078784b61a875f8c9eadd66ff7242bc2f0d8f72d719c9b432e16acee746355242df5c99ade024b1a23ea7ee3c959ed7928d5a71177e828485ed2ffb645c469f863470df1a7e28d1b4d1b259b07c7cc646682afe82ea810feb8d7441eea132d5c91a18f3d2c7f2d656d66f3f4b1f045210a7fdebc099bee11ce396fb1f83f2e40b91fe3d64810f48e25dd53ecb32aa001935fb612ae83901c57df3e683c31aebc49d7fa19563d19c990a5ee2f217ec3fabd86123a4e2ab0670e2afc48bed789652f5f766dffcda8969a562fbf772e991139aa48514c42aa89dd2386e95f274d475910d598c78d213c674e9b50c2f5ae34da90b8e886dc49b7b5bd1b1b012b665f9cf4eaf3e6406855b065be62bab22a2f61292a78cc5b489c3be265d0b8f42e128ec985884202b5330f8fbdfe172ac1e665b962cb3c475d453f1f634a679ec4be933d0c5b48c47aa878ca317cda5909769be4071579300e257f398cd3712c6a3c9c9a69290701caaf7d704383f2b2c0e2dea612f4cbf416ae9b6fef1ce95815fe96056f75e05e38007c22241bd8c8ea5282c37d4c17726c03c5bb8b042600c07aeb13c457148338286f45dc43949811966a288361b0c7a7a233f103b42530816b9ec3ca9bbddc3986039adf1a1acb1f40f4f0f2bb51277bafd1c05d900469009d842249b19c512059f4288e4025e37b7dfe94ce27999fabcb74e189fda4d2544150001524ed1f3097a37cd577672587013e722fa3b40b06ac612d5b8f0765d42af609796906"
+    }
+  }
+]

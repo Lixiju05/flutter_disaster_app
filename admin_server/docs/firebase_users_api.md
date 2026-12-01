@@ -1,6 +1,10 @@
-﻿# Firebase 使用者唯讀 API（第二階段）
+# Firebase 使用者唯讀 API（第二階段）
+
+> STEP 7 更新：搜尋改為全庫 name/area 大小寫相同的精確索引查詢，使用固定唯讀 POST runQuery；GET 列表／詳情與 probe 不變。API、游標、範圍及 UI 注意事項以 [整合驗收文件](step7_integration_acceptance.md) 為準。以下 GET-only 描述為原階段歷史。
 
 日期：2026-11-17（Asia/Taipei）。本階段新增管理員使用者查詢，不做 SQLite 同步、身分配對或通知發送，不修改 Flutter／Android／iOS、SQLite Schema／Seed、Rules／IAM／ADC。
+
+> 第五階段新增 Firebase Auth 獨立管理員模式、搜尋與舊路由 adapter；原 SQLite Session 模式保留。Firebase 模式詳情可依 users.contact.read 權限額外回 email／phone，列表仍不回聯絡資料。新設定、nullable／分頁與 UI 影響見 [第五階段契約](firebase_business_phase5.md)。以下保留原階段的驗收紀錄。
 
 操作人已回報第一階段真實 probe 為 live_adc、read_ok、HTTP200、documentsRead=1；這是第一階段的證據。本次新增 API 僅用 Mock／本機 HTTP／記憶體 SQLite 驗證，尚未連線正式 Firebase，不把 Mock 說成真實 API 整合成功。
 

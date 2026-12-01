@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "id": "linux-aot-build",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "--platform",
+        "linux/amd64",
+        "-f",
+        "deploy/Dockerfile",
+        "-t",
+        "${_IMAGE}",
+        "."
+      ]
+    },
+    {
+      "id": "inspect-and-negative-start",
+      "name": "gcr.io/cloud-builders/docker",
+      "entrypoint": "bash",
+      "args": [
+        "-c",
+        "set -eu\ndocker image inspect \"${_IMAGE}\" > /workspace/image_inspect.json\ndocker image save -o /workspace/image.tar \"${_IMAGE}\"\nset +e\ndocker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges:true \"${_IMAGE}\" > /workspace/invalid-start.txt 2>&1\ncode=$$?\nset -e\ntest \"$$code\" -ne 0\ngrep -qx DEPLOYMENT_REQUIRED_SETTING_DEPLOYMENT_MODE /workspace/invalid-start.txt\necho LINUX_CONFIGURATION_FAIL_CLOSED_PASSED"
+      ]
+    },
+    {
+      "id": "readonly-image-audit",
+      "name": "python@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d",
+      "entrypoint": "python3",
+      "args": [
+        "deploy/verify_image.py",
+        "/workspace/image.tar",
+        "/workspace/image_inspect.json",
+        "/workspace/image_audit.json"
+      ]
+    }
+  ],
+  "images": [
+    "${_IMAGE}"
+  ],
+  "serviceAccount": "projects/hucares-staging/serviceAccounts/hucares-staging-build@hucares-staging.iam.gserviceaccount.com",
+  "options": {
+    "machineType": "E2_STANDARD_2",
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "timeout": "1200s"
+}

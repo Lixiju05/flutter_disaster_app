@@ -1,0 +1,50 @@
+{
+  "environment": "local only",
+  "backend": {
+    "fullSuitePassed": 686,
+    "authEmulatorPassedSeparately": 6,
+    "totalExecutedPassing": 692,
+    "authSkippedInBaseSuiteThenExecuted": 6,
+    "failed": 0,
+    "isolationRegressionPassed": 26
+  },
+  "flutter": {
+    "completeSuitePassed": 108,
+    "emulatorHttpIncluded": true,
+    "failed": 0
+  },
+  "analyze": {
+    "backend": {
+      "error": 0,
+      "warning": 0,
+      "info": 49
+    },
+    "flutter": {
+      "error": 0,
+      "warning": 23,
+      "info": 231
+    }
+  },
+  "format": {
+    "dartFiles": 31,
+    "changed": 0
+  },
+  "cloudTestsExecuted": false,
+  "phoneEndToEndClaimed": false,
+  "gitDiffCheckPassed": true,
+  "scopedWhitespaceFilesPassed": 32,
+  "browser": {
+    "viewportChecks": 24,
+    "missingPages": 0,
+    "capturedRenderFlexOverflow": 0,
+    "olderMovementRequestsTriggered": 2
+  },
+  "runtime": {
+    "backend": "127.0.0.1:8086",
+    "frontend": "127.0.0.1:8091",
+    "project": "demo-hucares-sos",
+    "database": "puli-demo",
+    "loginConfirmed": true,
+    "stockAfterRestart": 57
+  }
+}

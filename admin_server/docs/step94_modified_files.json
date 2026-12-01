@@ -1,0 +1,29 @@
+{
+  "scope": "STEP 9.4 only; earlier uncommitted work retained",
+  "files": [
+    "lib/admin_APP/widgets/admin_list_style.dart",
+    "lib/admin_APP/widgets/health_assistance.dart",
+    "lib/admin_APP/widgets/cloud_supply_panels.dart",
+    "lib/admin_APP/widgets/disaster_info_panel.dart",
+    "lib/admin_APP/screens/dashboard_page.dart",
+    "lib/admin_APP/screens/health_report_page.dart",
+    "lib/admin_APP/screens/emergency_page.dart",
+    "lib/admin_APP/screens/supply_page.dart",
+    "test/step94_ui_test.dart",
+    "test/step93_ui_test.dart",
+    "test/step9_api_test.dart",
+    "admin_server/docs/step93_acceptance.md",
+    "admin_server/docs/step94_acceptance.md",
+    "admin_server/docs/step94_modified_files.json",
+    "admin_server/docs/step94_browser_summary.json",
+    "admin_server/docs/step94_browser_transactions.json",
+    "admin_server/docs/step94_screenshots/dashboard.png",
+    "admin_server/docs/step94_screenshots/health-detail-history.png",
+    "admin_server/docs/step94_screenshots/health-detail.png",
+    "admin_server/docs/step94_screenshots/health-list.png",
+    "admin_server/docs/step94_screenshots/inventory.png",
+    "admin_server/docs/step94_screenshots/supply-pledges.png",
+    "admin_server/docs/step94_screenshots/supply-requests.png"
+  ],
+  "count": 23
+}

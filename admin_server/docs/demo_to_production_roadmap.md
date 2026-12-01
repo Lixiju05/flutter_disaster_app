@@ -1,5 +1,11 @@
 ﻿# 互CARES：DEMO 到正式版整合計畫
 
+> **2026-11-22 STEP 6 範圍更新，優先於下方歷史規劃：** 單一 OFFICE001；取消跨中心調度及線上義工管理、註冊、媒合、認領、指派與配送追蹤的新開發。舊 API／表／UI 只保留相容與歷史，列入最終停用清單。配送整合至既有物資模組，不安排另一個義工／配送開發階段。
+>
+> Firestore 模式沿用 supply_items.inventoryQty 作唯一庫存、supply_requests 的居民原始狀態；同一 requestId 的 supply_request_handling 只記錄管理員 pending→processing→completed、操作人與時間。STEP 6.1 A 模式開始與完成都不扣庫存，另外呼叫 issueInventory 才交易扣除。沒有新預留或多倉庫。SQLite 仍保留原模式，不能將兩種來源混用或自動同步。
+>
+> 通知只遷移現有且仍需使用的功能，不新增配送通知、另一套通知系統或把下方 P2 推播／區域通知規劃列為本次工作。下方 SQLite 唯一來源、固定舊 Firebase Project、未取得居民契約等文字是建立時的歷史盤點，不能當作現在部署設定或取代已更新的模組文件。最新 API、Schema、限制及退役清單請以 [STEP 6 交付文件](firestore_supply_phase6.md) 為準；正式雲端寫入仍拒絕，尚未完成正式驗收。
+
 - 建立日期：2026-11-11（Asia/Taipei）。
 - 範圍：目前 Repository 的 Flutter 管理端、Dart HttpServer、SQLite、通知與位置服務；另一個使用者 App Repository、實際 Firestore 文件／Rules、通訊組 Repository、正式部署設定均未取得。
 - 本次方法：唯讀檢視原始碼、API 路由、依賴、既有測試及驗收文件；僅新增本文件。沒有重跑測試、啟動 Server、開啟正式 DB、連線 Firebase／Nominatim、執行 Migration 或部署 Rules。

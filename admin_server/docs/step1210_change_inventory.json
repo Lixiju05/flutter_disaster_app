@@ -1,0 +1,207 @@
+{
+  "step": "12.10",
+  "status": "production_business_released_manual_device_checks_pending",
+  "baseHead": "bdb96e36aacd6aba70988aef7f7a1cae52009263",
+  "project": "bitchat-android-disaster-app",
+  "database": "(default)",
+  "sourceAllowlist": [
+    "admin_server/test/step1210_gate_expiry_test.dart",
+    "deploy/firebase.hosting.production-business.json.example",
+    "admin_server/docs/step1210_acceptance.md",
+    "admin_server/docs/step1210_manual_checks.md",
+    "admin_server/docs/step1210_rollback.md",
+    "admin_server/docs/step1210_change_inventory.json"
+  ],
+  "deployment": {
+    "project": "bitchat-android-disaster-app",
+    "database": "(default)",
+    "service": "hucares-admin-production-business",
+    "url": "https://hucares-admin-production-business-zrpz33lsma-de.a.run.app",
+    "revision": "hucares-admin-production-business-step1210-weather",
+    "previousRevision": "hucares-admin-production-business-step129-final",
+    "image": "asia-east1-docker.pkg.dev/bitchat-android-disaster-app/hucares-admin/backend@sha256:67b8de5b44b24d13a8eefad7a4976a302ae2ed4b8f8709935150edcae673ed58",
+    "runtime": "hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com",
+    "writer": "hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com",
+    "weatherConfigured": true,
+    "weatherSecret": "hucares-production-cwa",
+    "secretVersion": "1",
+    "gateEnabled": true,
+    "canonicalWrites": false,
+    "noticeEnabled": false,
+    "private": false,
+    "linuxBuilds": 0
+  },
+  "actualGate": {
+    "project": "bitchat-android-disaster-app",
+    "database": "(default)",
+    "document": "projects/bitchat-android-disaster-app/databases/(default)/documents/admin_deployment_policies/production-writer",
+    "enabled": true,
+    "expiresAt": "2026-12-02T15:59:59Z",
+    "updateTime": "2026-12-01T05:39:38.721739Z",
+    "changedFields": [
+      "enabled"
+    ],
+    "businessDataWrites": 0
+  },
+  "hosting": {
+    "project": "bitchat-android-disaster-app",
+    "site": "hucares-admin",
+    "url": "https://hucares-admin.web.app",
+    "release": "sites/hucares-admin/releases/1796103803805000",
+    "version": "sites/hucares-admin/versions/1c1f610ae792cc03",
+    "config": {
+      "headers": [
+        {
+          "headers": {
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Cache-Control": "no-cache",
+            "Referrer-Policy": "strict-origin-when-cross-origin"
+          },
+          "glob": "**"
+        },
+        {
+          "headers": {
+            "Cache-Control": "no-store"
+          },
+          "glob": "/api{,/**}"
+        }
+      ],
+      "rewrites": [
+        {
+          "glob": "/api{,/**}",
+          "run": {
+            "serviceId": "hucares-admin-production-business",
+            "region": "asia-east1"
+          }
+        },
+        {
+          "glob": "**",
+          "path": "/index.html"
+        }
+      ]
+    },
+    "uploadedFiles": 38,
+    "noticeEnabled": false,
+    "businessEnabled": true
+  },
+  "secretGrant": {
+    "project": "bitchat-android-disaster-app",
+    "secret": "hucares-production-cwa",
+    "version": "1",
+    "member": "serviceAccount:hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com",
+    "role": "roles/secretmanager.secretAccessor",
+    "resourceLevelOnly": true,
+    "bindingAdded": true,
+    "payloadReadByAgent": false,
+    "newSecretVersionCreated": false
+  },
+  "publicInvocation": {
+    "project": "bitchat-android-disaster-app",
+    "service": "hucares-admin-production-business",
+    "member": "allUsers",
+    "role": "roles/run.invoker",
+    "scope": "single_service",
+    "projectIamChanged": false
+  },
+  "finalEnvironments": {
+    "backupReaderRevision": "hucares-admin-production-00003-h4m",
+    "backupReaderTraffic": 100,
+    "businessRevision": "hucares-admin-production-business-step1210-weather",
+    "private": false,
+    "oldUnsafeTags": false,
+    "gateEnabled": true,
+    "canonicalWrites": false,
+    "noticeEnabled": false,
+    "stagingReader": true,
+    "localServices": [
+      {
+        "port": 8091,
+        "http": 200
+      },
+      {
+        "port": 8092,
+        "http": 200
+      },
+      {
+        "port": 8093,
+        "http": 200
+      },
+      {
+        "port": 8094,
+        "http": 200
+      }
+    ],
+    "ruleset": "projects/bitchat-android-disaster-app/rulesets/83d9fa97-0526-4f4d-946e-78bd7bfc0eb9",
+    "originalArtifactsHashMatched": 127,
+    "businessDataWrites": 0,
+    "iamChanges": 2,
+    "hostingChanges": 1,
+    "no8085Operation": true,
+    "hostingRelease": "sites/hucares-admin/releases/1796103803805000",
+    "hostingVersion": "sites/hucares-admin/versions/1c1f610ae792cc03",
+    "backupSiteUnchanged": true,
+    "gateExpiresUtc": "2026-12-02T15:59:59Z",
+    "cloudRunResources": {
+      "limits": {
+        "cpu": "1",
+        "memory": "512Mi"
+      }
+    },
+    "cloudRunAnnotations": {
+      "autoscaling.knative.dev/maxScale": "1",
+      "run.googleapis.com/client-name": "gcloud",
+      "run.googleapis.com/client-version": "593.0.0",
+      "run.googleapis.com/cpu-throttling": "true",
+      "run.googleapis.com/startup-cpu-boost": "true"
+    }
+  },
+  "verification": {
+    "backendExpiryAndAuth": {
+      "passed": 7,
+      "failed": 0
+    },
+    "weatherMock": {
+      "passed": 5,
+      "failed": 0
+    },
+    "flutterProductionRw": {
+      "mode": "production-rw",
+      "exitCode": 0,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 21.5,
+      "errors": []
+    },
+    "webBuild": {
+      "passed": true,
+      "localBuilds": 1,
+      "linuxBuilds": 0
+    },
+    "cloudHttpsChecks": 22,
+    "hostingHttpsChecks": 21,
+    "additionalHostedChecks": 6,
+    "dartAnalyze": "new test: no issues",
+    "format": "new test: unchanged",
+    "diffCheck": "passed",
+    "rollbackPowerShellParser": "passed",
+    "realAdminOnNewRevision": "manual pending",
+    "liveCwaOnNewRevision": "manual pending",
+    "androidBle": "manual pending",
+    "businessDataWrites": 0,
+    "noticePublished": 0
+  },
+  "rollbackHostingVersion": "sites/hucares-admin/versions/9ca3891a8f443259",
+  "backupVerification": ".dart_tool/step1210/backup-verification.json",
+  "gitDeliveryReceipt": ".dart_tool/step1210/delivery.json",
+  "privateKeyAccess": false,
+  "rulesChanges": 0,
+  "linuxBuilds": 0,
+  "cloudBuilds": 0,
+  "hostingAttempts": 2,
+  "hostingSuccessfulReleases": 1,
+  "deploymentConfigRevisions": 1,
+  "businessDataWrites": 0,
+  "noticePublished": 0
+}

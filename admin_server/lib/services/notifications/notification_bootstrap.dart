@@ -1,3 +1,5 @@
+import '../firebase/firebase_admin_bootstrap.dart';
+import '../firebase/local_demo_scope.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../firebase/firebase_config.dart';
@@ -55,5 +57,46 @@ Future<NotificationService?> createNotificationServiceFromEnvironment({
       readOnly: config.readOnly,
     ),
     policy,
+  );
+}
+
+/// A separate opt-in localhost publisher. Never discovers ADC or enables cloud writes.
+Future<NotificationService?> createLocalNotificationService(
+  Map<String, String> env,
+) async {
+  if ((env['LOCAL_NOTIFICATIONS_ENABLED'] ?? 'false') == 'false') return null;
+  if (env['LOCAL_NOTIFICATIONS_ENABLED'] != 'true' ||
+      env['FIREBASE_ADMIN_ENV'] != 'emulator' ||
+      env['ADMIN_AUTH_MODE'] != 'firebase' ||
+      env['FIREBASE_PROJECT_ID'] != 'demo-hucares-sos' ||
+      !approvedEmulatorDatabase(
+        env,
+        'demo-hucares-sos',
+        env['FIREBASE_DATABASE_ID'] ?? '',
+      ) ||
+      env['FIREBASE_READ_ONLY'] != 'true' ||
+      env['NOTIFICATIONS_ENABLED'] != 'false' ||
+      env['FIRESTORE_WRITER_ENABLED'] != 'false' ||
+      env['FIREBASE_AUTH_EMULATOR_HOST'] != '127.0.0.1:9098' ||
+      env['FIRESTORE_EMULATOR_HOST'] != '127.0.0.1:9099') {
+    throw const NotificationException(
+      503,
+      'LOCAL_NOTIFICATION_CONFIGURATION',
+      '僅允許明確設定的本機通知展示模式',
+    );
+  }
+  return NotificationService(
+    FirestoreNotificationStore(
+      'demo-hucares-sos',
+      await createFirebaseBusinessReader(env),
+      databaseId: env['FIREBASE_DATABASE_ID']!,
+      emulator: Uri.parse('http://127.0.0.1:9099'),
+    ),
+    NotificationPolicy(
+      projectId: 'demo-hucares-sos',
+      adminIds: {},
+      broadcastAdminIds: {},
+      firebaseAdmins: true,
+    ),
   );
 }

@@ -10,7 +10,13 @@ Future<void> main() async {
       'This worker must run inside an isolated temporary folder',
     );
   }
-  await DatabaseService.init();
+  await DatabaseService.init(
+    environment: {
+      'SQLITE_BOOTSTRAP_ADMIN_USERNAME': 'admin_ncnu',
+      'SQLITE_BOOTSTRAP_ADMIN_PASSWORD':
+          Platform.environment['TEST_SQLITE_ADMIN_PASSWORD'] ?? '',
+    },
+  );
   // init() starts seedAll without awaiting it; wait for its final seed here.
   var seeded = false;
   for (var attempt = 0; attempt < 200; attempt++) {

@@ -6,3 +6,5 @@ void testRepository() {
   print(repo.getEmergencies().length);
   print(repo.getAdminSupplies().length);
 }*/
+// Legacy sample/helper file; no registered test cases.
+void main() {}

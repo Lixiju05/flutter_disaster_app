@@ -1,0 +1,27 @@
+{
+  "scope": "STEP9.6 only, earlier modifications preserved",
+  "codeAndTestFiles": [
+    "admin_server/lib/services/firebase/health_handling_service.dart",
+    "admin_server/lib/services/supply_firestore/supply_store.dart",
+    "admin_server/lib/services/sos/rescue_confirmation.dart",
+    "admin_server/lib/services/sos/sos_event_service.dart",
+    "admin_server/lib/services/sos/sos_read_dto.dart",
+    "admin_server/lib/services/sos/firestore_sos_event_store.dart",
+    "lib/admin_APP/widgets/helper_identity.dart",
+    "lib/admin_APP/widgets/rescue_confirmation_dialog.dart",
+    "lib/admin_APP/widgets/health_assistance.dart",
+    "lib/admin_APP/widgets/mutual_aid_summary.dart",
+    "lib/admin_APP/widgets/sos_action_history.dart",
+    "lib/admin_APP/screens/citizen_page.dart",
+    "lib/admin_APP/screens/emergency_page.dart",
+    "lib/admin_APP/viewModels/emergency_viewModel.dart",
+    "admin_server/test/step96_workflows_test.dart",
+    "admin_server/test/step96_emulator_test.dart",
+    "admin_server/test/step93_workflows_test.dart",
+    "test/step96_ui_test.dart",
+    "test/step93_ui_test.dart",
+    "test/step95_ui_test.dart"
+  ],
+  "count": 20,
+  "documents": "admin_server/docs/step96*"
+}

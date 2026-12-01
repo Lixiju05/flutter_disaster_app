@@ -1,0 +1,63 @@
+{
+  "evidence": "Actual local browser and HTTP; not Android E2E",
+  "receipts": {
+    "localOnly": true,
+    "project": "demo-hucares-sos",
+    "database": "puli-demo",
+    "sharedSos": "completed",
+    "sharedHealth": "重傷",
+    "sharedProgress": "completed",
+    "sharedProgressSource": "sos",
+    "helperIdentity": "firebase_uid",
+    "helperRecorded": true,
+    "mutualAid": "accepted",
+    "olderDifferentEvent": "pending",
+    "safeHealth": "安全",
+    "safeHandling": "completed",
+    "safeMutualAid": "done",
+    "withdrawn": {
+      "resident": "withdrawn",
+      "rawHandling": "processing"
+    },
+    "actions": [
+      {
+        "action": "completeSosEventProcessing",
+        "note": "[救援確認：已確認用戶送醫]\n本機合成驗收：已由現場人員確認送醫，保留重傷健康狀態。",
+        "confirmationMethod": "hospital",
+        "adminRecorded": true,
+        "timeRecorded": true
+      },
+      {
+        "action": "startSosEventProcessing",
+        "note": null,
+        "confirmationMethod": null,
+        "adminRecorded": true,
+        "timeRecorded": true
+      }
+    ]
+  },
+  "screenshots": [
+    "helper-visible",
+    "helper-profile",
+    "confirmation-dialog",
+    "confirmation-options",
+    "sos-completed",
+    "safe-still-processing",
+    "safe-completed-detail",
+    "shared-health-completed",
+    "shared-health-detail",
+    "rescue",
+    "withdrawn",
+    "dashboard"
+  ],
+  "manualChecks": [
+    "helper UID exact profile lookup",
+    "admin SOS start and hospital confirmation",
+    "same-event safety update stays processing before manual confirmation",
+    "shared SOS and health handling and history",
+    "different event same UID remains pending",
+    "withdrawn source retains raw handling without new buttons",
+    "dashboard emergency health rescue visible consistency"
+  ],
+  "scope": "127.0.0.1:8086/8091, demo-hucares-sos/puli-demo"
+}

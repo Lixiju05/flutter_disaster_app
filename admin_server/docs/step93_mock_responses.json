@@ -1,0 +1,52 @@
+{
+  "purpose": "Contract examples only; not runtime fallback or cloud evidence",
+  "healthHandling": {
+    "success": true,
+    "source": "firestore",
+    "data": {
+      "healthStatus": "輕傷",
+      "handling": {
+        "uid": "example-user",
+        "reportId": "example-report",
+        "reportRevision": "opaque-backend-revision",
+        "status": "processing",
+        "version": 1,
+        "startedAt": "2026-11-25T00:00:00Z",
+        "completedAt": null,
+        "actorFirebaseUid": "example-admin",
+        "note": "合成示例"
+      },
+      "linkedSos": null,
+      "mutualAid": {
+        "taskStatus": "accepted",
+        "helperUid": "example-helper",
+        "helperName": "合成協助者",
+        "timeAvailable": false
+      }
+    }
+  },
+  "requestIssuance": {
+    "issuedQty": 2,
+    "remainingQty": 1,
+    "version": 1,
+    "requestedQty": 3,
+    "overIssued": false
+  },
+  "rescueUsers": {
+    "success": true,
+    "source": "firestore",
+    "data": {
+      "users": [
+        {
+          "uid": "example-user",
+          "name": "合成用戶",
+          "status": "輕傷",
+          "sourceCollection": "health_reports"
+        }
+      ],
+      "nextPageToken": null,
+      "scope": "users_with_reports_or_requests",
+      "pagination": "source_page_deduplicate_uid"
+    }
+  }
+}

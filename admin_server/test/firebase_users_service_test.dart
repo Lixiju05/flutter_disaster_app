@@ -67,6 +67,37 @@ void main() {
   tearDown(() => service.close());
 
   test(
+    'local Emulator uses default name order with upstream paging; production stays explicit',
+    () async {
+      final local = FirebaseUsersService(
+        FirebaseConfig.fromEnvironment({
+          ...usersEnvironment,
+          'FIREBASE_PROJECT_ID': 'demo-hucares-sos',
+        }),
+        FirebaseUsersPolicy({7}),
+        FirestoreReadonlyReader(
+          MockClient((req) async {
+            expect(req.url.host, '127.0.0.1');
+            expect(req.url.port, 9099);
+            expect(req.url.queryParameters.containsKey('orderBy'), false);
+            expect(req.url.queryParameters['pageToken'], 'local-cursor');
+            expect(
+              req.url.queryParametersAll['mask.fieldPaths'],
+              FirebaseUsersService.fields,
+            );
+            return usersJson({'documents': []});
+          }),
+          emulator: Uri.parse('http://127.0.0.1:9099'),
+        ),
+      );
+      try {
+        await local.list(7, {'pageToken': 'local-cursor'});
+      } finally {
+        local.close();
+      }
+    },
+  );
+  test(
     'Mock list GET uses fixed target, mask, ordering and one upstream page',
     () async {
       responder = (req) async {
@@ -288,7 +319,7 @@ void main() {
         timeout: const Duration(milliseconds: 10),
       );
       transport.onRequest = (request) {
-      expect(request, isA<http.AbortableRequest>());
+        expect(request, isA<http.AbortableRequest>());
         (request as http.AbortableRequest).abortTrigger!.then(
           (_) => aborted.complete(),
         );

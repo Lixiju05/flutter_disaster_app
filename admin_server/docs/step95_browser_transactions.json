@@ -1,0 +1,262 @@
+{
+  "syntheticOnly": true,
+  "evidence": "local Emulator and actual browser/API, not phone E2E",
+  "receipts": {
+    "before": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "phase": "before",
+      "request": {
+        "requestId": "puli-request-3",
+        "residentStatus": "pending",
+        "handlingStatus": "pending",
+        "version": 0,
+        "issuedQty": 0,
+        "remainingQty": 3,
+        "stockQty": 58,
+        "totalRequestedQty": 3
+      },
+      "pledge": {
+        "pledgeId": "puli-step95-pledge",
+        "residentStatus": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 0,
+        "receiptStatus": "pending",
+        "stockQty": 58
+      },
+      "independentHealth": {
+        "status": "輕傷",
+        "effectiveSource": "health",
+        "effectiveStatus": "completed",
+        "sosState": "withdrawn",
+        "sosHandling": "pending"
+      },
+      "relevantMovements": []
+    },
+    "partial": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "phase": "partial",
+      "request": {
+        "requestId": "puli-request-3",
+        "residentStatus": "pending",
+        "handlingStatus": "processing",
+        "version": 1,
+        "issuedQty": 1,
+        "remainingQty": 2,
+        "stockQty": 57,
+        "totalRequestedQty": 3
+      },
+      "pledge": {
+        "pledgeId": "puli-step95-pledge",
+        "residentStatus": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 0,
+        "receiptStatus": "pending",
+        "stockQty": 57
+      },
+      "directPrematureCompletion": {
+        "httpStatus": 409,
+        "code": "SUPPLY_REQUEST_NOT_FULLY_ISSUED"
+      },
+      "independentHealth": {
+        "status": "輕傷",
+        "effectiveSource": "health",
+        "effectiveStatus": "completed",
+        "sosState": "withdrawn",
+        "sosHandling": "pending"
+      },
+      "relevantMovements": [
+        {
+          "type": "issueInventory",
+          "qty": -1,
+          "beforeQty": 58,
+          "afterQty": 57,
+          "request": true,
+          "pledge": false,
+          "createdAt": "2026-11-25T03:47:43.860Z"
+        }
+      ]
+    },
+    "completed": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "phase": "completed",
+      "request": {
+        "requestId": "puli-request-3",
+        "residentStatus": "pending",
+        "handlingStatus": "completed",
+        "version": 2,
+        "issuedQty": 3,
+        "remainingQty": 0,
+        "stockQty": 55,
+        "totalRequestedQty": 3
+      },
+      "pledge": {
+        "pledgeId": "puli-step95-pledge",
+        "residentStatus": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 0,
+        "receiptStatus": "pending",
+        "stockQty": 55
+      },
+      "independentHealth": {
+        "status": "輕傷",
+        "effectiveSource": "health",
+        "effectiveStatus": "completed",
+        "sosState": "withdrawn",
+        "sosHandling": "pending"
+      },
+      "relevantMovements": [
+        {
+          "type": "issueInventory",
+          "qty": -2,
+          "beforeQty": 57,
+          "afterQty": 55,
+          "request": true,
+          "pledge": false,
+          "createdAt": "2026-11-25T03:48:15.097Z"
+        },
+        {
+          "type": "issueInventory",
+          "qty": -1,
+          "beforeQty": 58,
+          "afterQty": 57,
+          "request": true,
+          "pledge": false,
+          "createdAt": "2026-11-25T03:47:43.860Z"
+        }
+      ]
+    },
+    "received": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "phase": "received",
+      "request": {
+        "requestId": "puli-request-3",
+        "residentStatus": "pending",
+        "handlingStatus": "completed",
+        "version": 2,
+        "issuedQty": 3,
+        "remainingQty": 0,
+        "stockQty": 57,
+        "totalRequestedQty": 3
+      },
+      "pledge": {
+        "pledgeId": "puli-step95-pledge",
+        "residentStatus": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 2,
+        "receiptStatus": "received",
+        "stockQty": 57
+      },
+      "independentHealth": {
+        "status": "輕傷",
+        "effectiveSource": "health",
+        "effectiveStatus": "completed",
+        "sosState": "withdrawn",
+        "sosHandling": "pending"
+      },
+      "relevantMovements": [
+        {
+          "type": "confirmSupplyPledgeReceipt",
+          "qty": 2,
+          "beforeQty": 55,
+          "afterQty": 57,
+          "request": false,
+          "pledge": true,
+          "createdAt": "2026-11-25T03:49:19.712Z"
+        },
+        {
+          "type": "issueInventory",
+          "qty": -2,
+          "beforeQty": 57,
+          "afterQty": 55,
+          "request": true,
+          "pledge": false,
+          "createdAt": "2026-11-25T03:48:15.097Z"
+        },
+        {
+          "type": "issueInventory",
+          "qty": -1,
+          "beforeQty": 58,
+          "afterQty": 57,
+          "request": true,
+          "pledge": false,
+          "createdAt": "2026-11-25T03:47:43.860Z"
+        }
+      ]
+    },
+    "withdrawalHttp": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "syntheticOnly": true,
+      "eventId": "puli-step95-withdraw-after-start",
+      "httpStatus": 409,
+      "code": "SOS_WITHDRAWN",
+      "residentState": "withdrawn",
+      "rawHandling": "processing",
+      "version": 1,
+      "actionCount": 1
+    },
+    "afterBackendRestart": {
+      "project": "demo-hucares-sos",
+      "database": "puli-demo",
+      "phase": "final",
+      "request": {
+        "requestId": "puli-request-3",
+        "residentStatus": "pending",
+        "handlingStatus": "completed",
+        "version": 2,
+        "issuedQty": 3,
+        "remainingQty": 0,
+        "stockQty": 57,
+        "totalRequestedQty": 3
+      },
+      "pledge": {
+        "pledgeId": "puli-step95-pledge",
+        "residentStatus": "delivered",
+        "pledgedQty": 4,
+        "receivedQty": 2,
+        "receiptStatus": "received",
+        "stockQty": 57
+      },
+      "independentHealth": {
+        "status": "輕傷",
+        "effectiveSource": "health",
+        "effectiveStatus": "completed",
+        "sosState": "withdrawn",
+        "sosHandling": "pending"
+      },
+      "relevantMovements": [
+        {
+          "type": "confirmSupplyPledgeReceipt",
+          "qty": 2,
+          "beforeQty": 55,
+          "afterQty": 57,
+          "request": false,
+          "pledge": true,
+          "createdAt": "2026-11-25T03:49:19.712Z"
+        },
+        {
+          "type": "issueInventory",
+          "qty": -2,
+          "beforeQty": 57,
+          "afterQty": 55,
+          "request": true,
+          "pledge": false,
+          "createdAt": "2026-11-25T03:48:15.097Z"
+        },
+        {
+          "type": "issueInventory",
+          "qty": -1,
+          "beforeQty": 58,
+          "afterQty": 57,
+          "request": true,
+          "pledge": false,
+          "createdAt": "2026-11-25T03:47:43.860Z"
+        }
+      ]
+    }
+  }
+}

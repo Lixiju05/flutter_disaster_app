@@ -1,0 +1,166 @@
+{
+  "mockOnly": true,
+  "scenario": "Synthetic UI fixture: read responses show processing; completion response is a later operation receipt. Never use as live fallback.",
+  "requests": {
+    "getSosEvents": {
+      "type": "getSosEvents",
+      "limit": 25,
+      "handlingStatus": "processing",
+      "residentState": "active"
+    },
+    "getSosEventById": {
+      "type": "getSosEventById",
+      "sosEventId": "11111111-1111-4111-8111-111111111111"
+    },
+    "getSosEventActions": {
+      "type": "getSosEventActions",
+      "sosEventId": "11111111-1111-4111-8111-111111111111",
+      "limit": 25
+    },
+    "startSosEventProcessing": {
+      "type": "startSosEventProcessing",
+      "sosEventId": "11111111-1111-4111-8111-111111111111",
+      "expectedVersion": 0,
+      "clientRequestId": "22222222-2222-4222-8222-222222222222"
+    },
+    "completeSosEventProcessing": {
+      "type": "completeSosEventProcessing",
+      "sosEventId": "11111111-1111-4111-8111-111111111111",
+      "expectedVersion": 1,
+      "clientRequestId": "33333333-3333-4333-8333-333333333333"
+    }
+  },
+  "responses": {
+    "getSosEvents": {
+      "success": true,
+      "source": "firestore",
+      "data": {
+        "events": [
+          {
+            "schemaVersion": 1,
+            "sosEventId": "11111111-1111-4111-8111-111111111111",
+            "reporterUid": "synthetic-user-for-ui-only",
+            "name": "合成測試民眾",
+            "createdAt": "2026-11-22T01:00:01.000Z",
+            "resident": {
+              "state": "active",
+              "healthStatus": "未宣告",
+              "description": null,
+              "reportedAt": "2026-11-22T01:00:00.000Z",
+              "withdrawnAt": null,
+              "location": {
+                "latitude": null,
+                "longitude": null,
+                "capturedAt": null,
+                "accuracyMeters": null,
+                "source": "unknown"
+              }
+            },
+            "handling": {
+              "status": "processing",
+              "version": 1,
+              "startedAt": "2026-11-22T01:05:00.000Z",
+              "completedAt": null,
+              "updatedAt": "2026-11-22T01:05:00.000Z",
+              "note": null,
+              "confirmationMethod": null
+            }
+          }
+        ],
+        "nextPageToken": null,
+        "readTime": "2026-11-22T01:10:00.000Z"
+      }
+    },
+    "getSosEventById": {
+      "success": true,
+      "source": "firestore",
+      "data": {
+        "event": {
+          "schemaVersion": 1,
+          "sosEventId": "11111111-1111-4111-8111-111111111111",
+          "reporterUid": "synthetic-user-for-ui-only",
+          "name": "合成測試民眾",
+          "createdAt": "2026-11-22T01:00:01.000Z",
+          "resident": {
+            "state": "active",
+            "healthStatus": "未宣告",
+            "description": null,
+            "reportedAt": "2026-11-22T01:00:00.000Z",
+            "withdrawnAt": null,
+            "location": {
+              "latitude": null,
+              "longitude": null,
+              "capturedAt": null,
+              "accuracyMeters": null,
+              "source": "unknown"
+            }
+          },
+          "handling": {
+            "status": "processing",
+            "version": 1,
+            "startedAt": "2026-11-22T01:05:00.000Z",
+            "completedAt": null,
+            "updatedAt": "2026-11-22T01:05:00.000Z",
+            "note": null,
+            "confirmationMethod": null
+          }
+        }
+      }
+    },
+    "getSosEventActions": {
+      "success": true,
+      "source": "firestore",
+      "data": {
+        "sosEventId": "11111111-1111-4111-8111-111111111111",
+        "actions": [
+          {
+            "schemaVersion": 1,
+            "sosEventId": "11111111-1111-4111-8111-111111111111",
+            "operationId": "22222222-2222-4222-8222-222222222222",
+            "action": "startSosEventProcessing",
+            "actorAdminId": 7,
+            "fromStatus": "pending",
+            "toStatus": "processing",
+            "fromVersion": 0,
+            "toVersion": 1,
+            "actedAt": "2026-11-22T01:05:00.000Z",
+            "note": null,
+            "confirmationMethod": null
+          }
+        ],
+        "nextPageToken": null,
+        "readTime": "2026-11-22T01:10:00.000Z"
+      }
+    },
+    "startSosEventProcessing": {
+      "success": true,
+      "source": "firestore",
+      "data": {
+        "sosEventId": "11111111-1111-4111-8111-111111111111",
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "handlingStatus": "processing",
+        "version": 1,
+        "replayed": false,
+        "semantics": "operation_result"
+      }
+    },
+    "completeSosEventProcessing": {
+      "success": true,
+      "source": "firestore",
+      "data": {
+        "sosEventId": "11111111-1111-4111-8111-111111111111",
+        "operationId": "33333333-3333-4333-8333-333333333333",
+        "handlingStatus": "completed",
+        "version": 2,
+        "replayed": false,
+        "semantics": "operation_result"
+      }
+    }
+  },
+  "error": {
+    "success": false,
+    "source": "firestore",
+    "code": "SOS_VERSION_CONFLICT",
+    "message": "Reload the latest case before retrying"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "dateTaipei": "2026-12-01",
+  "base": "868f0acd46509e97b4eb6d8280da23b3a4785ab3",
+  "files": [
+    "admin_server/bin/firebase_deployment_server.dart",
+    "admin_server/docs/drafts/step126_notice.rules.candidate",
+    "admin_server/docs/step121_pull_request_draft.md",
+    "admin_server/docs/step125_device_test_plan.md",
+    "admin_server/docs/step126_acceptance.md",
+    "admin_server/docs/step126_change_inventory.json",
+    "admin_server/docs/step126_python_handoff.md",
+    "admin_server/docs/step126_release_request.md",
+    "admin_server/lib/deployment/deployment_config.dart",
+    "admin_server/lib/deployment/production_notice_policy.dart",
+    "admin_server/lib/services/firebase/firebase_admin_auth.dart",
+    "admin_server/test/production_admin_auth_test.dart",
+    "admin_server/test/production_notice_policy_test.dart",
+    "lib/admin_APP/services/admin_api_client.dart",
+    "lib/admin_APP/services/admin_notice/notice_repository.dart",
+    "lib/core/api_config.dart",
+    "lib/core/production_notice_capability.dart",
+    "test/step112c_notice_rules_test.dart",
+    "test/step112d_python_notice_emulator_test.dart",
+    "test/step126_hosted_notice_test.dart",
+    "test/step126_notice_rules_test.dart"
+  ],
+  "backup": "C:\\Users\\User\\HuCARES_Backups\\step126_incremental_20261201_031921_cbeb1fce",
+  "tests": {
+    "backend": 80,
+    "flutterDefault": 25,
+    "hostedNoticeReadonly": 16,
+    "hostedNoticeReadwrite": 17,
+    "failed": 0,
+    "skipped": 0
+  },
+  "linuxBuilds": 2,
+  "finalBuildId": "c52fdb5b-393c-4364-89b6-8b4b2a4f0482",
+  "finalImageDigest": "sha256:1875ac561eb9deab8950eb28826590bfc93f25bc2db765c26e3fa1d7bfa760eb",
+  "cloudDeployed": false,
+  "writerIamChanged": false,
+  "rulesDeployed": false,
+  "hostingPublished": false,
+  "formalBusinessWrites": 0,
+  "formalNoticePublished": 0,
+  "privateKeyAccessed": false,
+  "releaseQuestion": "A only: independent private Writer, business Rules, gate=false; no public traffic/Hosting/notice release",
+  "blockers": [
+    "production-readwrite SOS source coupling requires management adapter changes",
+    "Python replacement lock adoption or Flutter-only agreement",
+    "APK and real Android/BLE evidence",
+    "partial-issue cancellation policy"
+  ]
+}

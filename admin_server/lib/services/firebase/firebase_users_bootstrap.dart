@@ -8,6 +8,7 @@ import 'firestore_readonly_reader.dart';
 Future<FirebaseUsersService?> createFirebaseUsersServiceFromEnvironment({
   Map<String, String>? environment,
   Future<http.Client> Function()? authenticatedClientFactory,
+  Uri? emulator,
 }) async {
   final env = environment ?? Platform.environment;
   final enabled = env['FIREBASE_USERS_ENABLED'] ?? 'false';
@@ -30,7 +31,8 @@ Future<FirebaseUsersService?> createFirebaseUsersServiceFromEnvironment({
   }
   final parts = (env['FIREBASE_USERS_ADMIN_IDS'] ?? '').split(',');
   final ids = parts.map((value) => int.tryParse(value.trim())).toList();
-  if (ids.any((id) => id == null || id <= 0)) {
+  if (env['ADMIN_AUTH_MODE'] != 'firebase' &&
+      ids.any((id) => id == null || id <= 0)) {
     throw const FirebaseConfigurationException(
       'FIREBASE_USERS_ADMIN_IDS_REQUIRED',
       'Explicit positive administrator IDs are required',
@@ -41,8 +43,12 @@ Future<FirebaseUsersService?> createFirebaseUsersServiceFromEnvironment({
   try {
     return FirebaseUsersService(
       config,
-      FirebaseUsersPolicy(ids.cast<int>().toSet()),
-      FirestoreReadonlyReader(client, timeout: const Duration(seconds: 10)),
+      FirebaseUsersPolicy(ids.whereType<int>().toSet()),
+      FirestoreReadonlyReader(
+        client,
+        timeout: const Duration(seconds: 10),
+        emulator: emulator,
+      ),
     );
   } catch (_) {
     client.close();

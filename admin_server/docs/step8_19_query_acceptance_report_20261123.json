@@ -1,0 +1,739 @@
+{
+  "status": "queries_checked_with_issues",
+  "source": "live_firestore",
+  "project": "hucares-staging",
+  "database": "(default)",
+  "verificationScope": "store_rest_queries_not_http_api_auth",
+  "results": [
+    {
+      "query": "sos.list",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "sos.next_page",
+      "status": "not_verified",
+      "reason": "not_enough_events"
+    },
+    {
+      "query": "sos.detail",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "sos.actions",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "sos.actions.next_page",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "sos.handling.pending",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.pending.active",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.pending.withdrawn",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.processing",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.processing.active",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.processing.withdrawn",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.completed",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.completed.active",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.handling.completed.withdrawn",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.resident.active",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "sos.resident.withdrawn",
+      "status": "index_required",
+      "code": "SOS_QUERY_INDEX_REQUIRED",
+      "httpStatuses": [
+        400
+      ]
+    },
+    {
+      "query": "dashboard.counts",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "aggregate_executed",
+      "counts": {
+        "total": 1,
+        "pending": 0,
+        "processing": 0,
+        "completed": 1,
+        "active": 0,
+        "unclassified": 0
+      }
+    },
+    {
+      "query": "users.list",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "users.next_page",
+      "status": "not_verified",
+      "reason": "not_enough_users"
+    },
+    {
+      "query": "users.detail",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "users.exact.name",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "users.exact.name.next_page",
+      "status": "not_verified",
+      "reason": "not_enough_matching_users"
+    },
+    {
+      "query": "users.exact.area",
+      "status": "not_verified",
+      "reason": "missing_sample_field"
+    },
+    {
+      "query": "health.list",
+      "status": "success_no_data",
+      "returnedCount": 0,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "missing_matching_test_data"
+    },
+    {
+      "query": "health.detail",
+      "status": "not_verified",
+      "reason": "missing_reports"
+    },
+    {
+      "query": "health.sos_source_page_filter",
+      "status": "success_no_data",
+      "returnedCount": 0,
+      "coverage": "source_page_only"
+    },
+    {
+      "query": "health.next_page",
+      "status": "not_verified",
+      "reason": "not_enough_reports"
+    },
+    {
+      "query": "supply_items.list",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply_items.next_page",
+      "status": "not_verified",
+      "reason": "not_enough_documents"
+    },
+    {
+      "query": "supply_items.detail",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply.items.exact_name_unit",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply_requests.list",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply.handling.list_join",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply_requests.next_page",
+      "status": "not_verified",
+      "reason": "not_enough_documents"
+    },
+    {
+      "query": "supply_requests.detail",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply.handling.detail",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply_pledges.list",
+      "status": "success_no_data",
+      "returnedCount": 0,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "missing_matching_test_data"
+    },
+    {
+      "query": "supply_pledges.next_page",
+      "status": "not_verified",
+      "reason": "not_enough_documents"
+    },
+    {
+      "query": "supply_operations.list",
+      "status": "success_with_data",
+      "returnedCount": 2,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply_operations.next_page",
+      "status": "success_with_data",
+      "returnedCount": 2,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    },
+    {
+      "query": "supply_operations.detail",
+      "status": "success_with_data",
+      "returnedCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "coverage": "bounded_sample_only"
+    }
+  ],
+  "summary": {
+    "success_with_data": 18,
+    "success_no_data": 3,
+    "not_verified": 9,
+    "index_required": 11,
+    "error": 0
+  },
+  "queryEvidence": [
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 200
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 200
+    },
+    {
+      "collection": "actions",
+      "kind": "query",
+      "filterFields": [],
+      "orderBy": [
+        {
+          "field": "actedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 200
+    },
+    {
+      "collection": "actions",
+      "kind": "query",
+      "filterFields": [],
+      "orderBy": [
+        {
+          "field": "actedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 200
+    },
+    {
+      "collection": "actions",
+      "kind": "query",
+      "filterFields": [],
+      "orderBy": [
+        {
+          "field": "actedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 200
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "query",
+      "filterFields": [
+        "resident.state"
+      ],
+      "orderBy": [
+        {
+          "field": "resident.reportedAt",
+          "direction": "DESCENDING"
+        },
+        {
+          "field": "__name__",
+          "direction": "DESCENDING"
+        }
+      ],
+      "httpStatus": 400,
+      "upstreamStatus": "FAILED_PRECONDITION",
+      "requiresIndexHint": true
+    },
+    {
+      "collection": "sos_events",
+      "kind": "count",
+      "filterFields": [],
+      "orderBy": [],
+      "httpStatus": 200
+    },
+    {
+      "collection": "sos_events",
+      "kind": "count",
+      "filterFields": [
+        "handling.status"
+      ],
+      "orderBy": [],
+      "httpStatus": 200
+    },
+    {
+      "collection": "sos_events",
+      "kind": "count",
+      "filterFields": [
+        "handling.status"
+      ],
+      "orderBy": [],
+      "httpStatus": 200
+    },
+    {
+      "collection": "sos_events",
+      "kind": "count",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [],
+      "httpStatus": 200
+    },
+    {
+      "collection": "sos_events",
+      "kind": "count",
+      "filterFields": [
+        "handling.status"
+      ],
+      "orderBy": [],
+      "httpStatus": 200
+    },
+    {
+      "collection": "sos_events",
+      "kind": "count",
+      "filterFields": [
+        "handling.status",
+        "resident.state"
+      ],
+      "orderBy": [],
+      "httpStatus": 200
+    },
+    {
+      "collection": "users",
+      "kind": "query",
+      "filterFields": [
+        "name"
+      ],
+      "orderBy": [
+        {
+          "field": "__name__",
+          "direction": "ASCENDING"
+        }
+      ],
+      "httpStatus": 200
+    },
+    {
+      "collection": "supply_items",
+      "kind": "query",
+      "filterFields": [
+        "name",
+        "unit"
+      ],
+      "orderBy": [],
+      "httpStatus": 200
+    },
+    {
+      "collection": "supply_request_handling",
+      "kind": "batch_get",
+      "httpStatus": 200
+    }
+  ],
+  "firestoreRequests": 38,
+  "firestoreWrites": 0,
+  "indexDeployments": 0,
+  "fullIndexCoverageClaimed": false,
+  "identity": "validated_staging_reader"
+}
