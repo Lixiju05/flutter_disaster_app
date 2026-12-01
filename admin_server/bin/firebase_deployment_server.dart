@@ -1,4 +1,5 @@
 import 'package:admin_server/deployment/production_write_policy.dart';
+import 'package:admin_server/deployment/production_writer_preflight.dart';
 import 'package:admin_server/deployment/controlled_staging.dart';
 import 'package:admin_server/deployment/controlled_notice.dart';
 import 'dart:async';
@@ -62,16 +63,37 @@ Future<void> main() async {
           : await f.createReader();
       clients.add(reader);
       scopeReader = reader;
-      final http.Client? writer = config.writes
-          ? config.local
-                ? _EmulatorClient(config.project, true)
-                : productionPolicy != null
-                ? ProductionWriterClient(
-                    await f.createRuntimeWriter(),
-                    productionPolicy,
-                  )
-                : ControlledWriterClient(await f.createRuntimeWriter(), scope!)
-          : null;
+      http.Client? writer;
+      if (config.writes) {
+        if (config.local) {
+          writer = _EmulatorClient(config.project, true);
+        } else {
+          final rawWriter = await f.createRuntimeWriter();
+          clients.add(rawWriter);
+          if (productionPolicy != null) {
+            await verifyProductionWriterAccess(
+              rawWriter,
+              project: config.project,
+              database: config.database,
+            );
+            stdout.writeln(
+              jsonEncode({
+                'event': 'production_writer_access_preflight_passed',
+                'projectId': config.project,
+                'databaseId': config.database,
+                'runtimeServiceAccount':
+                    config.environment['FIRESTORE_RUNTIME_SERVICE_ACCOUNT'],
+                'writerServiceAccount': rawWriter.serviceAccount,
+                'operation': 'fixed_gate_document_get',
+                'businessDataWrites': 0,
+              }),
+            );
+            writer = ProductionWriterClient(rawWriter, productionPolicy);
+          } else {
+            writer = ControlledWriterClient(rawWriter, scope!);
+          }
+        }
+      }
       if (writer != null) clients.add(writer);
       final authTransport = http.Client();
       clients.add(authTransport);

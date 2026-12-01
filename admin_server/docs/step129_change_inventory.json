@@ -1,0 +1,49 @@
+{
+  "stage": "step129",
+  "baseHead": "0f26a3b78b92b773a19124b7c2ca71611d009e8a",
+  "allowlist": [
+    "admin_server/bin/firebase_deployment_server.dart",
+    "admin_server/lib/deployment/production_writer_preflight.dart",
+    "admin_server/test/step129_writer_preflight_test.dart",
+    "admin_server/docs/step128_acceptance.md",
+    "admin_server/docs/step128_tonight_checklist.md",
+    "admin_server/tool/step128_private_check.py",
+    "admin_server/test/step128_private_check_test.py",
+    "admin_server/test/step128_release_config_test.dart",
+    "test/step128_seed_compatibility_test.dart",
+    "admin_server/docs/step129_acceptance.md",
+    "admin_server/docs/step129_final_release_request.md",
+    "admin_server/docs/step129_cloud_changes.json",
+    "admin_server/docs/step129_change_inventory.json"
+  ],
+  "priorStep128FilesIncluded": 6,
+  "excludedLegacyArtifacts": 127,
+  "rulesBackup": {
+    "path": "C:\\Users\\User\\HuCARES_Backups\\step129_rules_before_20261201_101306_2fb8f018",
+    "files": 5,
+    "sha256Verified": 5,
+    "independentRestoreVerified": 5,
+    "overwritten": false
+  },
+  "incrementalBackup": "C:\\Users\\User\\HuCARES_Backups\\step129_incremental_20261201_103153_c20410be",
+  "tests": {
+    "backend": 55,
+    "flutterRules": 6,
+    "privateHttps": 17,
+    "failed": 0,
+    "skipped": 0,
+    "pythonTools": 8
+  },
+  "analyze": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 12
+  },
+  "linuxBuilds": 2,
+  "publicWriterEnabled": false,
+  "noticeEnabled": false,
+  "businessDataWrites": 0,
+  "newIamGrants": 0,
+  "backupReceipt": "external verification.json / .dart_tool/step129/backup-verification.json",
+  "gitReceipt": ".dart_tool/step129/delivery.json"
+}
