@@ -180,9 +180,9 @@ class _AdminNoticePanelState extends State<AdminNoticePanel>
       final oldExpiry = original?['expiresAt'];
       if (oldExpiry is DateTime && expiry.isBefore(oldExpiry))
         expiry = oldExpiry;
-      pending = await composeNotices(
+      pending = await key!.useOnce((signingKey) => composeNotices(
           repo: repo,
-          key: key!,
+          key: signingKey,
           level: level,
           content: noticeText,
           expiry: expiry,
@@ -191,7 +191,11 @@ class _AdminNoticePanelState extends State<AdminNoticePanel>
           handles: values(handles),
           devices: devices,
           replaces: replaces,
-          publicKeys: repo.publicKeys);
+          publicKeys: repo.publicKeys));
+      key = null;
+      if (!mounted) {
+        return;
+      }
       final ok = await confirm(
           '預覽訊息通知',
           '${targeted ? '指定通知' : '全體廣播'}・${[
@@ -291,29 +295,39 @@ class _AdminNoticePanelState extends State<AdminNoticePanel>
 
   Future<void> revoke(Map<String, dynamic> r, {bool batch = false}) async {
     if (ApiConfig.noticeWritesDisabled || busy) return;
-    if (key == null) await selectKey();
-    if (key == null || !mounted) return;
-    final originals = batch ? await repo.batchRecords(r['batchId']) : [r];
-    if (originals.any((n) => replaced(n) || n['content'] == '')) {
-      setState(() => error = '原公告已有更正／撤回，不可重複操作');
-      return;
-    }
     setState(() => busy = true);
     try {
-      final all = <Map<String, dynamic>>[];
-      for (final old in originals) {
-        var expiry = old['expiresAt'] as DateTime;
-        final minimum = DateTime.now().add(const Duration(hours: 1));
-        if (expiry.isBefore(minimum)) expiry = minimum;
-        all.addAll(await composeNotices(
-            repo: repo,
-            key: key!,
-            level: ['info', 'important', 'urgent'].indexOf(old['level']) + 1,
-            content: '',
-            expiry: expiry,
-            targeted: false,
-            replaces: old['id'],
-            publicKeys: repo.publicKeys));
+      final originals = batch ? await repo.batchRecords(r['batchId']) : [r];
+      if (!mounted) {
+        return;
+      }
+      if (originals.any((n) => replaced(n) || n['content'] == '')) {
+        setState(() => error = '原公告已有更正／撤回，不可重複操作');
+        return;
+      }
+      if (key == null) await selectKey();
+      if (key == null || !mounted) return;
+      final all = await key!.useOnce((signingKey) async {
+        final signed = <Map<String, dynamic>>[];
+        for (final old in originals) {
+          var expiry = old['expiresAt'] as DateTime;
+          final minimum = DateTime.now().add(const Duration(hours: 1));
+          if (expiry.isBefore(minimum)) expiry = minimum;
+          signed.addAll(await composeNotices(
+              repo: repo,
+              key: signingKey,
+              level: ['info', 'important', 'urgent'].indexOf(old['level']) + 1,
+              content: '',
+              expiry: expiry,
+              targeted: false,
+              replaces: old['id'],
+              publicKeys: repo.publicKeys));
+        }
+        return signed;
+      });
+      key = null;
+      if (!mounted) {
+        return;
       }
       if (!await confirm('撤回公告', '將以 ${all.length} 則簽章空白廣播撤回，全部原子發布；不刪除原公告。'))
         return;

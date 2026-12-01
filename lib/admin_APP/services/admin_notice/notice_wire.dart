@@ -74,6 +74,17 @@ class NoticeSigningKey {
   }
 
   bool get loaded => _seed != null;
+
+  /// One signing batch may contain multiple device chunks; clear before preview
+  /// or network publication, including failed or cancelled signing work.
+  Future<T> useOnce<T>(Future<T> Function(NoticeSigningKey key) action) async {
+    try {
+      return await action(this);
+    } finally {
+      clear();
+    }
+  }
+
   void clear() {
     _seed?.fillRange(0, _seed!.length, 0);
     _seed = null;

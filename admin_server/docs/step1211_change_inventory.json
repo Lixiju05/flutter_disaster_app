@@ -1,0 +1,237 @@
+{
+  "step": "12.11",
+  "status": "ready_for_single_release_approval_not_deployed",
+  "baseHead": "5ebdc0cbb3069a2f6d02de73a9680a030ead3499",
+  "sourceAllowlist": [
+    "lib/admin_APP/services/admin_notice/notice_wire.dart",
+    "lib/admin_APP/widgets/admin_notice_panel.dart",
+    "test/step1211_notice_key_lifetime_test.dart",
+    "test/step1211_notice_rules_test.dart",
+    "admin_server/docs/step1211_acceptance.md",
+    "admin_server/docs/step1211_release_request.md",
+    "admin_server/docs/step1211_device_test_plan.md",
+    "admin_server/docs/step1211_change_inventory.json"
+  ],
+  "cloudPreflight": {
+    "project": "bitchat-android-disaster-app",
+    "database": "(default)",
+    "androidMain": "fa03aea4cf81e1387b71b9848d83d20805f39bf1",
+    "androidDate": "2026-11-30T15:24:51Z",
+    "publicSourceFiles": [
+      {
+        "path": "tools/admin-notice/admin_notice_tool.py",
+        "sha256": "cb6aeefff973f59708f1e7182a33528de7b166181772f80845f064406b4d63bd",
+        "permalink": "https://github.com/dioispen/cares-mesh-app-android/blob/fa03aea4cf81e1387b71b9848d83d20805f39bf1/tools/admin-notice/admin_notice_tool.py"
+      },
+      {
+        "path": "tools/admin-notice/notice_format.py",
+        "sha256": "61b76fc8c20aaf5307882f9bd0f428ba0b74d34dc8e4b559ea6e842690541ebc",
+        "permalink": "https://github.com/dioispen/cares-mesh-app-android/blob/fa03aea4cf81e1387b71b9848d83d20805f39bf1/tools/admin-notice/notice_format.py"
+      },
+      {
+        "path": "firestore.rules",
+        "sha256": "25c65ec24544fceb2da6f247de37425de820de771b366db4c3ffcf9696318c60",
+        "permalink": "https://github.com/dioispen/cares-mesh-app-android/blob/fa03aea4cf81e1387b71b9848d83d20805f39bf1/firestore.rules"
+      },
+      {
+        "path": "docs/ADMIN_NOTICE_V1.md",
+        "sha256": "8ff6e24965c5769208e16b5abcd28cc7fadf4a94145fed1a5613de6d7ccc2178",
+        "permalink": "https://github.com/dioispen/cares-mesh-app-android/blob/fa03aea4cf81e1387b71b9848d83d20805f39bf1/docs/ADMIN_NOTICE_V1.md"
+      },
+      {
+        "path": "tools/admin-notice/admin_public_keys.json",
+        "sha256": "27c094df54fe7c5db2b3b8d022a88d67cceb188ed69f9ae2043fe3991a5a3104",
+        "permalink": "https://github.com/dioispen/cares-mesh-app-android/blob/fa03aea4cf81e1387b71b9848d83d20805f39bf1/tools/admin-notice/admin_public_keys.json"
+      }
+    ],
+    "ruleset": "projects/bitchat-android-disaster-app/rulesets/83d9fa97-0526-4f4d-946e-78bd7bfc0eb9",
+    "deployedRulesSha256": "087ac6b7f409a821542712251384adda0b5beb85be1e6fd6ba62cd8f3180263f",
+    "noticeCandidateSha256": "5a80732c29cbfbd46c883224c94af954cb2ff98642e811b6a9d63f5cac1036c2",
+    "runtimeRevision": "hucares-admin-production-business-step1210-weather",
+    "image": "asia-east1-docker.pkg.dev/bitchat-android-disaster-app/hucares-admin/backend@sha256:67b8de5b44b24d13a8eefad7a4976a302ae2ed4b8f8709935150edcae673ed58",
+    "noticeBackendEnabled": false,
+    "noticeGateExists": false,
+    "noticeGateEnabled": false,
+    "businessGateEnabled": true,
+    "businessExpiresAt": "2026-12-02T15:59:59Z",
+    "canonicalWrites": false,
+    "hostingRelease": "sites/hucares-admin/releases/1796103803805000",
+    "hostingVersion": "sites/hucares-admin/versions/1c1f610ae792cc03",
+    "hostedNoticeCompileFlag": false,
+    "builtBackendNoticeSourceParity": [
+      "bin/firebase_deployment_server.dart",
+      "lib/deployment/production_notice_policy.dart"
+    ],
+    "cloudChanges": 0,
+    "formalPrivateKeyAccessed": false
+  },
+  "publicKeyReview": {
+    "keyId": "0x01",
+    "publicKey": "dada83f076380720009b348a533b2e42ffe0cd91d2418719acb2e4a757e8c579",
+    "sha256Fingerprint": "0cb37b0806507044ac1324fbf6634509e5b508a1f546073c13cea167132a8288",
+    "androidRuntimeTrustFile": "app/src/main/java/com/bitchat/android/adminnotice/AdminKeyTable.kt",
+    "androidMain": "fa03aea4cf81e1387b71b9848d83d20805f39bf1",
+    "runtimeWired": "AdminNotices.install -> AdminKeyTable.PRODUCTION",
+    "actualApkVerified": false,
+    "formalPrivateKeyAccessed": false
+  },
+  "rulesReview": {
+    "unchangedCollectionBlocks": [
+      "admin_deployment_policies",
+      "admins",
+      "health_report_sensitive",
+      "health_reports",
+      "mesh_reports",
+      "mesh_supply_packets",
+      "pledges",
+      "receipts",
+      "reporter_handles",
+      "rescuers",
+      "sos_requests",
+      "supply_items",
+      "supply_pledge_receipts",
+      "supply_pledges",
+      "supply_requests",
+      "users"
+    ],
+    "candidateSha256": "5a80732c29cbfbd46c883224c94af954cb2ff98642e811b6a9d63f5cac1036c2",
+    "businessSafetyPreserved": true,
+    "noticeChanges": [
+      "gate check",
+      "wire-record reciprocal create-only",
+      "replacement guard",
+      "disable notice deletion"
+    ],
+    "pythonToolHashMatchesFrozenProducer": true
+  },
+  "tests": {
+    "backend": {
+      "mode": "backend",
+      "exitCode": 0,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 11.7,
+      "errors": []
+    },
+    "flutter": {
+      "mode": "flutter",
+      "exitCode": 0,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 52.8,
+      "errors": []
+    },
+    "production-rw": {
+      "mode": "production-rw",
+      "exitCode": 0,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 11.0,
+      "errors": []
+    },
+    "ui-final": {
+      "mode": "ui-final",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 11.6,
+      "errors": []
+    },
+    "rules-final": {
+      "mode": "rules-final",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 13.8,
+      "errors": []
+    }
+  },
+  "analysis": {
+    "exitCode": 1,
+    "errors": 0,
+    "warnings": 0,
+    "info": 17
+  },
+  "finalAddedReceiptTestDartAnalyze": "no issues",
+  "format": "4 files unchanged",
+  "diffCheck": "passed",
+  "webCandidate": {
+    "path": ".dart_tool/step1211/web-preview",
+    "files": 38,
+    "secretFindings": 0,
+    "published": false,
+    "localBuilds": 2,
+    "linuxBuilds": 0
+  },
+  "environment": {
+    "backupReaderRevision": "hucares-admin-production-00003-h4m",
+    "backupReaderTraffic": 100,
+    "businessRevision": "hucares-admin-production-business-step1210-weather",
+    "private": false,
+    "oldUnsafeTags": false,
+    "gateEnabled": true,
+    "canonicalWrites": false,
+    "noticeEnabled": false,
+    "stagingReader": true,
+    "localServices": [
+      {
+        "port": 8091,
+        "http": 200
+      },
+      {
+        "port": 8092,
+        "http": 200
+      },
+      {
+        "port": 8093,
+        "http": 200
+      },
+      {
+        "port": 8094,
+        "http": 200
+      }
+    ],
+    "ruleset": "projects/bitchat-android-disaster-app/rulesets/83d9fa97-0526-4f4d-946e-78bd7bfc0eb9",
+    "originalArtifactsHashMatched": 127,
+    "businessDataWrites": 0,
+    "iamChanges": 0,
+    "hostingChanges": 0,
+    "no8085Operation": true,
+    "hostingRelease": "sites/hucares-admin/releases/1796103803805000",
+    "hostingVersion": "sites/hucares-admin/versions/1c1f610ae792cc03",
+    "backupSiteUnchanged": true,
+    "gateExpiresUtc": "2026-12-02T15:59:59Z",
+    "cloudRunResources": {
+      "limits": {
+        "cpu": "1",
+        "memory": "512Mi"
+      }
+    },
+    "cloudRunAnnotations": {
+      "autoscaling.knative.dev/maxScale": "1",
+      "run.googleapis.com/client-name": "gcloud",
+      "run.googleapis.com/client-version": "593.0.0",
+      "run.googleapis.com/cpu-throttling": "true",
+      "run.googleapis.com/startup-cpu-boost": "true"
+    },
+    "cloudChanges": 0,
+    "rulesChanges": 0,
+    "noticeGateExists": false,
+    "noticeGateEnabled": false
+  },
+  "cloudChanges": 0,
+  "noticeGateEnabled": false,
+  "noticeGateExists": false,
+  "businessGateUnchanged": true,
+  "businessExpiresAt": "2026-12-02T15:59:59Z",
+  "formalPrivateKeyAccessed": false,
+  "formalNoticesPublished": 0,
+  "backup": "C:\\Users\\User\\HuCARES_Backups\\step1211-notice-preparation-20261201-145831",
+  "backupReceipt": ".dart_tool/step1211/backup-verification.json",
+  "gitReceipt": ".dart_tool/step1211/delivery.json"
+}
