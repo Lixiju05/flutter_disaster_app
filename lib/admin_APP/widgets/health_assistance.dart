@@ -182,7 +182,8 @@ class _HealthAssistanceState extends State<HealthAssistance> {
     final h = linked?['handling'] ?? data!['handling'];
     final status = healthEffectiveStatus(data!);
     final aid = data!['mutualAid'] as Map?;
-    final eligible = ['輕傷', '重傷'].contains(data!['healthStatus']);
+    final eligible =
+        ['輕傷', '重傷'].contains(data!['healthStatus']) || data!['sos'] == true;
     final allowed = !widget.readOnly &&
         (eligible || linked != null || h['status'] == 'processing') &&
         ['pending', 'processing'].contains(status) &&

@@ -50,7 +50,7 @@ class EmergencyViewModel extends ChangeNotifier {
               'data': {'events': <Object>[], 'nextPageToken': null}
             }
           : await api.post({
-              'type': ApiConfig.liveReadonly
+              'type': ApiConfig.productionSources
                   ? 'getReadonlySosReports'
                   : 'getSosEvents',
               if (more && nextPage != null) 'pageToken': nextPage
@@ -75,7 +75,8 @@ class EmergencyViewModel extends ChangeNotifier {
           meshNextPage = response['nextPageToken'] as String?;
           meshError = null;
         }
-        if (const bool.fromEnvironment('LOCAL_MESH_HANDLING_ENABLED')) {
+        if (ApiConfig.productionSources ||
+            const bool.fromEnvironment('LOCAL_MESH_HANDLING_ENABLED')) {
           for (final r in meshReports.where((r) =>
               r.sos && r.data['signatureStatus'] == 'signature_verified')) {
             try {
@@ -103,7 +104,7 @@ class EmergencyViewModel extends ChangeNotifier {
       errorMessage = null;
       try {
         dashboard = Map<String, dynamic>.from((await api.post({
-          'type': ApiConfig.liveReadonly
+          'type': ApiConfig.productionSources
               ? 'getReadonlyDashboard'
               : 'getFirestoreDashboard'
         }))['data']);
@@ -136,24 +137,54 @@ class EmergencyViewModel extends ChangeNotifier {
     if (busy) return false;
     busy = true;
     notifyListeners();
-    final key = '${e.emergencyId}/$complete';
-    final body = operations.putIfAbsent(
-        key,
-        () => {
-              'type': complete
-                  ? 'completeSosEventProcessing'
-                  : 'startSosEventProcessing',
-              'sosEventId': e.emergencyId,
-              'expectedVersion': e.version,
-              'clientRequestId': const Uuid().v4(),
-              if (confirmation != null) ...confirmation
-            });
+    final health = e.data['sourceCollection'] == 'health_reports';
+    final linked = e.data['linkedSosEventId'];
+    final key =
+        '${e.data['sourceCollection']}/${e.emergencyId}/${e.data['reportId']}/$complete';
     try {
+      if (health && e.data['handlingSupported'] != true)
+        throw const AdminApiError(409, 'HEALTH_SOURCE_REVIEW_REQUIRED');
+      if (health && !operations.containsKey(key)) {
+        // Validate latest SOS before creating/replaying an administrative action.
+        final latest = Map<String, dynamic>.from((await api.post(
+                {'type': 'getReadonlySosReportById', 'uid': e.userId}))['data']
+            ['event']);
+        if (latest['reportId'] != e.data['reportId'] ||
+            latest['reportRevision'] != e.data['reportRevision'])
+          throw const AdminApiError(409, 'HEALTH_REPORT_CHANGED');
+      }
+      final body = operations.putIfAbsent(
+          key,
+          () => {
+                'type': health && linked == null
+                    ? (complete
+                        ? 'completeHealthReportProcessing'
+                        : 'startHealthReportProcessing')
+                    : (complete
+                        ? 'completeSosEventProcessing'
+                        : 'startSosEventProcessing'),
+                if (health && linked == null) ...{
+                  'uid': e.userId,
+                  'reportRevision': e.data['reportRevision'],
+                  'requireActiveSos': true,
+                  'note': ''
+                } else
+                  'sosEventId': linked ?? e.emergencyId,
+                'expectedVersion': e.version,
+                'clientRequestId': const Uuid().v4(),
+                if (confirmation != null) ...confirmation,
+              });
       await api.post(body);
       operations.remove(key);
-      await api.post({'type': 'getSosEventById', 'sosEventId': e.emergencyId});
-      await api
-          .post({'type': 'getSosEventActions', 'sosEventId': e.emergencyId});
+      await api.post(health
+          ? {'type': 'getReadonlySosReportById', 'uid': e.userId}
+          : {'type': 'getSosEventById', 'sosEventId': e.emergencyId});
+      await api.post(health && linked == null
+          ? {'type': 'getHealthReportActions', 'uid': e.userId}
+          : {
+              'type': 'getSosEventActions',
+              'sosEventId': linked ?? e.emergencyId
+            });
       await loadEmergencies();
       return true;
     } catch (error) {

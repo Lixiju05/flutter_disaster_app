@@ -31,6 +31,12 @@ class ApiConfig {
       ? !HostedCapability.active
       : liveReadonly || (staging && !stagingBusinessWrites);
 
+  // Source selection is independent of whether management writes are authorized.
+  static bool get productionSources =>
+      liveReadonly ||
+      (HostedAdminConfig.enabled &&
+          HostedAdminConfig.mode.startsWith('production-'));
+
   static const liveReadonly =
       bool.fromEnvironment('ADMIN_LIVE_READONLY', defaultValue: false) ||
           HostedAdminConfig.mode == 'production-readonly';

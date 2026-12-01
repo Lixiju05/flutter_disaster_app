@@ -1,0 +1,185 @@
+{
+  "project": "bitchat-android-disaster-app",
+  "database": "(default)",
+  "changes": [
+    {
+      "createServiceAccount": "hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com"
+    },
+    {
+      "createServiceAccount": "hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com"
+    },
+    {
+      "createRole": "projects/bitchat-android-disaster-app/roles/hucaresProductionBusinessWriter",
+      "permissions": [
+        "datastore.databases.get",
+        "datastore.entities.get",
+        "datastore.entities.list",
+        "datastore.entities.create",
+        "datastore.entities.update"
+      ]
+    },
+    {
+      "grant": "projects/bitchat-android-disaster-app/roles/hucaresProductionBusinessWriter",
+      "member": "serviceAccount:hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com",
+      "scope": "project"
+    },
+    {
+      "grant": "roles/iam.serviceAccountTokenCreator",
+      "member": "serviceAccount:hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com",
+      "scope": "hucares-firestore-reader@bitchat-android-disaster-app.iam.gserviceaccount.com"
+    },
+    {
+      "grant": "roles/iam.serviceAccountTokenCreator",
+      "member": "serviceAccount:hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com",
+      "scope": "hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com"
+    },
+    {
+      "createGate": "projects/bitchat-android-disaster-app/databases/(default)/documents/admin_deployment_policies/production-writer",
+      "enabled": false
+    }
+  ],
+  "deployment": {
+    "project": "bitchat-android-disaster-app",
+    "database": "(default)",
+    "service": "hucares-admin-production-business",
+    "url": "https://hucares-admin-production-business-zrpz33lsma-de.a.run.app",
+    "revision": "hucares-admin-production-business-00001-btq",
+    "imageDigest": "sha256:542d2d11c500b4b41e2846f89a29dd66282233284d114b033f64cf2968eb04a8",
+    "runtime": "hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com",
+    "writer": "hucares-production-writer@bitchat-android-disaster-app.iam.gserviceaccount.com",
+    "private": true,
+    "gate": false,
+    "noticePublishing": false,
+    "weatherEnabled": false,
+    "publicHostingChanged": false,
+    "buildId": "3541ebf2-7b7e-40df-838b-193a445c7585"
+  },
+  "security": {
+    "checks": [
+      {
+        "name": "private_without_iam",
+        "http": 403,
+        "code": "platform_non_json",
+        "passed": true
+      },
+      {
+        "name": "linux_ready",
+        "http": 200,
+        "code": "ready",
+        "passed": true
+      },
+      {
+        "name": "missing_firebase_auth",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "invalid_firebase_auth",
+        "http": 401,
+        "code": "FIREBASE_ID_TOKEN_INVALID",
+        "passed": true
+      },
+      {
+        "name": "notice_capability_auth_required",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_startHealthReportProcessing",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_completeHealthReportProcessing",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_startMeshReportProcessing",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_completeMeshReportProcessing",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_startSosEventProcessing",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_completeSosEventProcessing",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_issueInventory",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_confirmSupplyPledgeReceipt",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "unauthenticated_commitHostedNotice",
+        "http": 401,
+        "code": "ADMIN_BEARER_REQUIRED",
+        "passed": true
+      },
+      {
+        "name": "cors_negative",
+        "http": 403,
+        "code": "DEPLOYMENT_ORIGIN_REJECTED",
+        "passed": true
+      },
+      {
+        "name": "cors_positive",
+        "http": 204,
+        "code": "platform_non_json",
+        "passed": true
+      },
+      {
+        "name": "unsupported_method",
+        "http": 405,
+        "code": "DEPLOYMENT_POST_REQUIRED",
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "identity": [
+      {
+        "status": "not_verified",
+        "reason": "operator delegated chain returned iam.serviceAccounts.implicitDelegation PERMISSION_DENIED; no new operator grant",
+        "runtime": "hucares-prod-business-runtime@bitchat-android-disaster-app.iam.gserviceaccount.com"
+      }
+    ],
+    "adminCloudQueryVerified": false,
+    "nonAdminRealTokenVerified": false,
+    "gateFalseAuthenticatedCloudWriteVerified": false,
+    "limitations": [
+      "No production Firebase administrator ID Token provided; no credentials from normal Chrome accessed.",
+      "Unauthenticated write rejection is not an authenticated gate=false transaction test; local policy/Emulator coverage retained."
+    ],
+    "businessDataWrites": 0,
+    "noticePublished": 0
+  },
+  "rulesDeployed": false,
+  "rulesDeferredReason": "Android empty-catalog Seed compatibility/recovery not yet device-confirmed; no conditional Rules release claimed",
+  "hostingChanged": false,
+  "businessDataWrites": 0,
+  "noticePublished": 0
+}

@@ -171,6 +171,8 @@ Future<void> main() async {
           api.firebaseAdminAuth!,
           api.firebaseReportsReader!,
           api.firebaseAdminAuth!.roles,
+          healthHandling: handling,
+          databaseOverride: config.db,
         );
     }
 

@@ -122,11 +122,18 @@ class _EmergencyPageState extends State<EmergencyPage> {
     ));
   }
 
-  Future<void> _showActions(String id, {String? token}) async {
+  Future<void> _showActions(SosCase event, {String? token}) async {
     try {
       final r = await AdminApiClient.shared.post({
-        'type': 'getSosEventActions',
-        'sosEventId': id,
+        'type': event.data['sourceCollection'] == 'health_reports' &&
+                event.data['linkedSosEventId'] == null
+            ? 'getHealthReportActions'
+            : 'getSosEventActions',
+        if (event.data['sourceCollection'] == 'health_reports' &&
+            event.data['linkedSosEventId'] == null)
+          'uid': event.userId
+        else
+          'sosEventId': event.data['linkedSosEventId'] ?? event.emergencyId,
         if (token != null) 'pageToken': token
       });
       if (!mounted) return;
@@ -141,12 +148,12 @@ class _EmergencyPageState extends State<EmergencyPage> {
                           child: Column(children: [
                         for (final row in data['actions'] as List)
                           SelectableText(
-                              '${taiwanTime(row['actedAt'])} ${row['action']}\n管理員 UID：${row['actorFirebaseUid'] ?? row['actorAdminId'] ?? '未提供'}${row['note'] == null ? '' : '\n備註：${row['note']}'}'),
+                              '${taiwanTime(row['actedAt'] ?? row['createdAt'])} ${row['action']}\n管理員 UID：${row['actorFirebaseUid'] ?? row['actorAdminId'] ?? '未提供'}${row['note'] == null ? '' : '\n備註：${row['note']}'}'),
                         if ((data['actions'] as List).isEmpty)
                           const Text('尚無操作紀錄'),
                         if (data['nextPageToken'] != null)
                           TextButton(
-                              onPressed: () => _showActions(id,
+                              onPressed: () => _showActions(event,
                                   token: data['nextPageToken'] as String),
                               child: const Text('下一頁')),
                       ]))),
@@ -262,7 +269,9 @@ class _EmergencyPageState extends State<EmergencyPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 統計格同時是篩選（點一下就只看該狀態）
-                  if (ApiConfig.liveReadonly)
+                  if (ApiConfig.productionSources &&
+                      all.every((e) =>
+                          !e.isMesh && e.data['handlingSupported'] != true))
                     Text('已載入 ${all.length} 筆健康 SOS 回報；處理狀態未接入')
                   else
                     _buildStatsBar(
@@ -562,11 +571,16 @@ class _EmergencyPageState extends State<EmergencyPage> {
                         _tag(statusLabel, color),
                         _outlineBtn(
                             '詳情', _kBlue, () => _showEmergencyDetail(e)),
-                        if (!isResolved && e.residentState == 'active')
+                        if ({'pending', 'processing'}.contains(e.status) &&
+                            e.residentState == 'active')
                           AdminListAction(isProcessing ? '完成處理' : '開始處理',
                               filled: isProcessing,
                               color: isProcessing ? _kGreen : _kBlue,
-                              onPressed: vm.busy
+                              onPressed: vm.busy ||
+                                      ApiConfig.businessWritesDisabled ||
+                                      (e.data['sourceCollection'] ==
+                                              'health_reports' &&
+                                          e.data['handlingSupported'] != true)
                                   ? null
                                   : () => isProcessing
                                       ? _confirmHandle(e, vm)
@@ -599,10 +613,10 @@ class _EmergencyPageState extends State<EmergencyPage> {
     }
     try {
       e = SosCase(Map<String, dynamic>.from((await AdminApiClient.shared.post({
-        'type': ApiConfig.liveReadonly
+        'type': ApiConfig.productionSources
             ? 'getReadonlySosReportById'
             : 'getSosEventById',
-        if (ApiConfig.liveReadonly)
+        if (ApiConfig.productionSources)
           'uid': e.emergencyId
         else
           'sosEventId': e.emergencyId
@@ -744,13 +758,14 @@ class _EmergencyPageState extends State<EmergencyPage> {
                           e.data['profile']?['emergencyContactPhone']
                                   ?.toString() ??
                               '未提供'),
-                      _emRow(ApiConfig.liveReadonly ? '健康文件 UID' : 'SOS 編號',
+                      _emRow(
+                          e.data['sourceCollection'] == 'health_reports'
+                              ? '健康文件 UID'
+                              : 'SOS 編號',
                           e.emergencyId),
                       _emRow('用戶求救狀態', sosResidentLabel(e.residentState)),
                       TextButton(
-                          onPressed: ApiConfig.liveReadonly
-                              ? null
-                              : () => _showActions(e.emergencyId),
+                          onPressed: () => _showActions(e),
                           child: const Text('操作歷史')),
                       const SizedBox(height: 4),
                       _emSection('事件資訊'),
@@ -767,13 +782,20 @@ class _EmergencyPageState extends State<EmergencyPage> {
                       _emRow('發送時間', _fmtTime(e.sentAt)),
                       MutualAidSummary(
                           uid: e.userId,
-                          reportId: ApiConfig.liveReadonly
-                              ? (e.data['reportId'] as String? ?? '')
-                              : e.emergencyId),
-                      ApiConfig.liveReadonly
-                          ? const Text(
-                              '來源：health_reports 最新回報；不是獨立 SOS 案件，未接入操作歷史。')
-                          : SosActionHistory(eventId: e.emergencyId),
+                          reportId:
+                              e.data['sourceCollection'] == 'health_reports'
+                                  ? (e.data['reportId'] as String? ?? '')
+                                  : e.emergencyId),
+                      if (e.data['lifecycleReviewRequired'] == true)
+                        const Text('原回報已更新，無法確認是否同一求救；保留原處理歷史，待核對。'),
+                      SosActionHistory(
+                          eventId: e.data['linkedSosEventId'] as String? ??
+                              e.emergencyId,
+                          healthUid:
+                              e.data['sourceCollection'] == 'health_reports' &&
+                                      e.data['linkedSosEventId'] == null
+                                  ? e.userId
+                                  : null),
                       if (e.receivedAt != null)
                         _emRow('案件建立時間', _fmtTime(e.receivedAt!)),
                       const SizedBox(height: 4),

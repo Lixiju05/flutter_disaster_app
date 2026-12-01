@@ -60,9 +60,9 @@ class CloudAdminRepository {
 
   Future<SosCase> sos(String id) async =>
       SosCase(Map<String, dynamic>.from((await api.post({
-        'type': ApiConfig.liveReadonly
+        'type': ApiConfig.productionSources
             ? 'getReadonlySosReportById'
             : 'getSosEventById',
-        if (ApiConfig.liveReadonly) 'uid': id else 'sosEventId': id
+        if (ApiConfig.productionSources) 'uid': id else 'sosEventId': id
       }))['data']['event']));
 }

@@ -4,7 +4,8 @@ import '../../core/taiwan_time.dart';
 
 class SosActionHistory extends StatefulWidget {
   final String eventId;
-  const SosActionHistory({super.key, required this.eventId});
+  final String? healthUid;
+  const SosActionHistory({super.key, required this.eventId, this.healthUid});
   @override
   State<SosActionHistory> createState() => _SosActionHistoryState();
 }
@@ -24,8 +25,13 @@ class _SosActionHistoryState extends State<SosActionHistory> {
     setState(() => loading = true);
     try {
       final r = await AdminApiClient.shared.post({
-        'type': 'getSosEventActions',
-        'sosEventId': widget.eventId,
+        'type': widget.healthUid == null
+            ? 'getSosEventActions'
+            : 'getHealthReportActions',
+        if (widget.healthUid == null)
+          'sosEventId': widget.eventId
+        else
+          'uid': widget.healthUid,
         if (next != null) 'pageToken': next
       });
       if (mounted)
@@ -51,8 +57,13 @@ class _SosActionHistoryState extends State<SosActionHistory> {
           Text('處理紀錄讀取失敗：$error', style: const TextStyle(color: Colors.red)),
         if (rows.isEmpty && !loading && error == null) const Text('尚無處理紀錄'),
         for (final a in rows)
-          SelectableText(
-              '${taiwanTime(a['actedAt'])} ${a['action'] == 'startSosEventProcessing' ? '開始處理' : a['action'] == 'completeSosEventProcessing' ? '完成處理' : '其他操作'}\n管理員 UID：${a['actorFirebaseUid'] ?? '未提供'}${a['note'] == null ? '' : '\n備註：${a['note']}'}'),
+          SelectableText('${taiwanTime(a['actedAt'] ?? a['createdAt'])} ${{
+            'startSosEventProcessing',
+            'startHealthReportProcessing'
+          }.contains(a['action']) ? '開始處理' : {
+              'completeSosEventProcessing',
+              'completeHealthReportProcessing'
+            }.contains(a['action']) ? '完成處理' : '其他操作'}\n管理員 UID：${a['actorFirebaseUid'] ?? '未提供'}${a['note'] == null ? '' : '\n備註：${a['note']}'}'),
         if (next != null)
           TextButton(
               onPressed: loading ? null : load, child: const Text('更多處理紀錄'))

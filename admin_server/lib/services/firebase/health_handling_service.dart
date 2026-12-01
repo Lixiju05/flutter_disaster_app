@@ -72,6 +72,14 @@ class HealthHandlingService {
     final event = await (tx == null
         ? store.get('sos_events', id as String)
         : tx.get('sos_events', id as String));
+    return linkedState(d, event);
+  }
+
+  static Map<String, Object?>? linkedState(
+    SupplyDocument d,
+    SupplyDocument? event,
+  ) {
+    final id = d.data['id'];
     if (event == null ||
         event.data['reporterUid'] != d.id ||
         event.data['sosEventId'] != id)
@@ -135,12 +143,24 @@ class HealthHandlingService {
         ? ((linked['resident'] as Map)['state'] == 'withdrawn'
               ? 'withdrawn'
               : (linked['handling'] as Map)['status'])
-        : d.data['status'] == '安全'
+        : d.data['status'] == '安全' && d.data['sos'] != true
         ? 'not_required'
-        : {'輕傷', '重傷'}.contains(d.data['status'])
+        : ({'輕傷', '重傷'}.contains(d.data['status']) || d.data['sos'] == true)
         ? 'pending'
         : 'unknown';
-    return {'effectiveStatus': status, 'effectiveSource': source};
+    final changedCompletion =
+        h?.data['status'] == 'completed' &&
+        h?.data['reportRevision'] != revision(d) &&
+        d.data['sos'] == true &&
+        source == 'health';
+    return {
+      'effectiveStatus': changedCompletion ? 'unknown' : status,
+      'effectiveSource': source,
+      'sourceChangedSinceHandling':
+          h != null && h.data['reportRevision'] != revision(d),
+      'lifecycleReviewRequired': changedCompletion,
+      'lifecycleScope': 'health_report_uuid_not_sos_event',
+    };
   }
 
   Future<Map<String, Object?>> execute(
@@ -168,6 +188,7 @@ class HealthHandlingService {
         'clientRequestId',
         'note',
         'confirmationMethod',
+        'requireActiveSos',
       ],
     };
     if (input.keys.any((k) => !allowed.contains(k)))
@@ -321,8 +342,12 @@ class HealthHandlingService {
         'linkedSos': linked,
         'mutualAid': mutual,
         'healthStatus': d.data['status'],
+        'sos': d.data['sos'],
       };
     }
+    if (input.containsKey('requireActiveSos') &&
+        input['requireActiveSos'] is! bool)
+      throw const SupplyException(400, 'HEALTH_ARGUMENT_INVALID');
     if (!writesEnabled)
       throw const SupplyException(503, 'HEALTH_WRITES_DISABLED');
     final op = input['clientRequestId'],
@@ -368,12 +393,15 @@ class HealthHandlingService {
           'replayed': true,
         };
       }
+      if (input['requireActiveSos'] == true && current.data['sos'] != true)
+        throw const SupplyException(409, 'SOS_REPORT_NOT_ACTIVE');
       if (revision(current) != input['reportRevision'])
         throw const SupplyException(409, 'HEALTH_REPORT_CHANGED');
       if (linked != null &&
           !(h != null && (linked['resident'] as Map)['state'] == 'withdrawn'))
         throw const SupplyException(409, 'HEALTH_USE_LINKED_SOS');
       if (!{'輕傷', '重傷'}.contains(current.data['status']) &&
+          current.data['sos'] != true &&
           !(type == 'completeHealthReportProcessing' &&
               h?.data['status'] == 'processing'))
         throw const SupplyException(409, 'HEALTH_ASSISTANCE_NOT_REQUIRED');

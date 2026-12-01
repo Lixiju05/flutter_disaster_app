@@ -47,7 +47,7 @@ class _MeshHandlingState extends State<MeshHandling> {
   @override
   void initState() {
     super.initState();
-    if (local && eligible) load();
+    if ((local || ApiConfig.productionSources) && eligible) load();
   }
 
   @override
@@ -63,7 +63,7 @@ class _MeshHandlingState extends State<MeshHandling> {
       state = null;
       history = [];
       retry = null;
-      if (local && eligible) load();
+      if ((local || ApiConfig.productionSources) && eligible) load();
     }
   }
 
